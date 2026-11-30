@@ -1,0 +1,116 @@
+from abc import (
+	ABC,
+	abstractmethod,
+)
+from os import cpu_count
+from typing import (
+	Callable,
+	Optional,
+	Sequence,
+	Union,
+)
+
+from .Executor import Executor
+
+
+class PoolSetup(ABC):
+	"""
+	실행 환경이 준비될 때 호출되는 hook 계약이다.
+	"""
+
+	@abstractmethod
+	def __call__(self) -> None:
+		raise NotImplementedError
+
+
+class PoolCleanup(ABC):
+	"""
+	실행 환경이 종료될 때 호출되는 hook 계약이다.
+	"""
+
+	@abstractmethod
+	def __call__(self) -> None:
+		raise NotImplementedError
+
+
+def pool_hooks(
+	hooks: Optional[Union[Callable[[], None], Sequence[Callable[[], None]]]],
+) -> tuple[Callable[[], None], ...]:
+	result: tuple[Callable[[], None], ...]
+	if hooks is None:
+		result = ()
+	elif isinstance(hooks, Sequence):
+		result = tuple(hooks)
+	else:
+		result = (hooks,)
+	if not all(callable(hook) for hook in result):
+		raise TypeError("Pool hooks must be callable")
+	return result
+
+
+def pool_size(max: Optional[int]) -> int:
+	if max is None:
+		return cpu_count() or 1
+	if isinstance(max, bool) or not isinstance(max, int) or max < 1:
+		raise ValueError("Pool size must be a positive integer")
+	return max
+
+
+class Pool(Executor):
+	def __init__(
+		self,
+		max: Optional[int] = None,
+		setups: Optional[Union[PoolSetup, Sequence[PoolSetup]]] = None,
+		cleanups: Optional[Union[PoolCleanup, Sequence[PoolCleanup]]] = None,
+		process: bool = False,
+	) -> None:
+		size: int = pool_size(max)
+		super().__init__(
+			size,
+			pool_hooks(setups),
+			pool_hooks(cleanups),
+			process=process,
+		)
+		return
+
+	def size(self) -> int:
+		return self.max_workers
+
+	def count(self) -> int:
+		with self.lock:
+			return len(self.futures)
+
+	def stop(self) -> None:
+		self.shutdown(wait=True)
+		return
+
+
+class ThreadPool(Pool):
+	def __init__(
+		self,
+		max: Optional[int] = None,
+		setups: Optional[Union[PoolSetup, Sequence[PoolSetup]]] = None,
+		cleanups: Optional[Union[PoolCleanup, Sequence[PoolCleanup]]] = None,
+	) -> None:
+		super().__init__(
+			max,
+			setups,
+			cleanups,
+		)
+		return
+
+
+class ProcessPool(Pool):
+	def __init__(
+		self,
+		max: Optional[int] = None,
+		setups: Optional[Union[PoolSetup, Sequence[PoolSetup]]] = None,
+		cleanups: Optional[Union[PoolCleanup, Sequence[PoolCleanup]]] = None,
+	) -> None:
+		super().__init__(
+			max,
+			setups,
+			cleanups,
+			process=True,
+		)
+		return

@@ -1,0 +1,366 @@
+import unittest
+from concurrent.futures import (
+	Executor,
+	Future,
+)
+from datetime import datetime
+from importlib import import_module
+from threading import Event
+from types import ModuleType
+from typing import Optional
+from unittest.mock import patch
+
+from BeatKeeper import (
+	Properties,
+	Task,
+	Worker,
+)
+
+
+worker_module: ModuleType = import_module("BeatKeeper.Worker")
+
+
+class First(
+	Task,
+	properties=Properties(),
+):
+	def run(self) -> None:
+		return
+
+
+class Second(
+	Task,
+	properties=Properties(),
+):
+	def run(self) -> None:
+		return
+
+
+class GapJob(
+	Task,
+	properties=Properties(
+		minute="30",
+		hour="2",
+	),
+):
+	def run(self) -> None:
+		return
+
+
+class FoldJob(
+	Task,
+	properties=Properties(
+		minute="30",
+		hour="1",
+	),
+):
+	def run(self) -> None:
+		return
+
+
+class Clock:
+	def __init__(self) -> None:
+		self.now: float = 0
+		return
+
+	def __call__(self) -> float:
+		return self.now
+
+
+class FakeExecutor(Executor):
+	def __init__(self) -> None:
+		self.futures: list[Future[object]] = []
+		self.closed: bool = False
+		return
+
+	def submit(
+		self,
+		fn: object,
+		*args: object,
+		**kwargs: object,
+	) -> Future[object]:
+		future: Future[object] = Future()
+		self.futures.append(future)
+		return future
+
+	def shutdown(
+		self,
+		wait: bool = True,
+		*,
+		cancel_futures: bool = False,
+	) -> None:
+		self.closed = True
+		return
+
+
+class DeferredFuture(Future[object]):
+	def __init__(self) -> None:
+		super().__init__()
+		self.waited: bool = False
+		return
+
+	def result(
+		self,
+		timeout: Optional[float] = None,
+	) -> object:
+		self.waited = True
+		if not self.done():
+			self.set_result((None, 0))
+		return super().result(timeout=timeout)
+
+
+class DeferredExecutor(FakeExecutor):
+	def __init__(self) -> None:
+		super().__init__()
+		self.deferred: list[DeferredFuture] = []
+		return
+
+	def submit(
+		self,
+		fn: object,
+		*args: object,
+		**kwargs: object,
+	) -> Future[object]:
+		future: DeferredFuture = DeferredFuture()
+		self.futures.append(future)
+		self.deferred.append(future)
+		return future
+
+
+class ScriptedEvent(Event):
+	def __init__(
+		self,
+		clock: Clock,
+		executor: FakeExecutor,
+		fail: bool = False,
+	) -> None:
+		super().__init__()
+		self.clock: Clock = clock
+		self.executor: FakeExecutor = executor
+		self.fail: bool = fail
+		self.ticks: int = 0
+		return
+
+	def wait(
+		self,
+		timeout: Optional[float] = None,
+	) -> bool:
+		self.ticks += 1
+		if self.fail and self.ticks == 2:
+			self.executor.futures[0].set_exception(RuntimeError("failure"))
+			self.executor.futures[1].set_result((None, self.clock.now))
+		elif not self.fail and self.ticks in (3, 4):
+			for future in self.executor.futures:
+				if not future.done():
+					future.set_result((None, self.clock.now - 1))
+			if self.ticks == 4:
+				self.set()
+		self.clock.now += 60
+		return self.is_set()
+
+
+class FoldDateTime:
+	@classmethod
+	def fromtimestamp(
+		cls,
+		timestamp: float,
+	) -> datetime:
+		if timestamp in (60, 3660):
+			return datetime(2024, 11, 3, 1, 30)
+		return datetime(2024, 11, 3, 1, 31)
+
+
+class GapDateTime:
+	@classmethod
+	def fromtimestamp(
+		cls,
+		timestamp: float,
+	) -> datetime:
+		if timestamp == 60:
+			return datetime(2024, 3, 10, 1, 59)
+		return datetime(2024, 3, 10, 3, int(timestamp // 60) - 2)
+
+
+class FoldEvent(Event):
+	def __init__(
+		self,
+		clock: Clock,
+		executor: FakeExecutor,
+	) -> None:
+		super().__init__()
+		self.clock: Clock = clock
+		self.executor: FakeExecutor = executor
+		self.ticks: int = 0
+		return
+
+	def wait(
+		self,
+		timeout: Optional[float] = None,
+	) -> bool:
+		self.ticks += 1
+		if self.ticks == 1:
+			self.clock.now = 60
+		elif self.ticks == 2:
+			self.executor.futures[0].set_result((None, 60))
+			self.clock.now = 3660
+		else:
+			self.executor.futures[1].set_result((None, 3660))
+			self.set()
+		return self.is_set()
+
+
+class StopAfterOccurrenceEvent(Event):
+	def __init__(self, clock: Clock) -> None:
+		super().__init__()
+		self.clock: Clock = clock
+		self.ticks: int = 0
+		return
+
+	def wait(
+		self,
+		timeout: Optional[float] = None,
+	) -> bool:
+		self.ticks += 1
+		if self.ticks == 1:
+			self.clock.now = 60
+		else:
+			self.set()
+		return self.is_set()
+
+
+class BoundaryEvent(Event):
+	def __init__(
+		self,
+		clock: Clock,
+		executor: FakeExecutor,
+		skip: bool = False,
+	) -> None:
+		super().__init__()
+		self.clock: Clock = clock
+		self.executor: FakeExecutor = executor
+		self.skip: bool = skip
+		self.ticks: int = 0
+		return
+
+	def wait(
+		self,
+		timeout: Optional[float] = None,
+	) -> bool:
+		self.ticks += 1
+		if self.ticks == 1:
+			self.clock.now = 60
+		elif self.ticks == 2:
+			if self.skip:
+				self.executor.futures[0].set_result((None, 61))
+				self.clock.now = 240
+			else:
+				self.executor.futures[0].set_result((None, 121))
+				self.clock.now = 122
+		elif self.ticks == 3 and not self.skip:
+			self.clock.now = 180
+		else:
+			for future in self.executor.futures:
+				if not future.done():
+					future.set_result((None, self.clock.now))
+			self.set()
+		return self.is_set()
+
+
+class WorkerTests(unittest.TestCase):
+	def test_skip_overlap_stop_and_drain(self) -> None:
+		clock: Clock = Clock()
+		executor: FakeExecutor = FakeExecutor()
+		worker: Worker = Worker(executor)
+		worker.stopped = ScriptedEvent(clock, executor)
+		worker.register(First)
+		worker.register(Second)
+		with patch.object(worker_module, "time", clock):
+			worker.run()
+		self.assertEqual(len(executor.futures), 4)
+		self.assertTrue(executor.closed)
+		self.assertTrue(all(future.done() for future in executor.futures))
+		return
+
+	def test_failure_stops_and_drains(self) -> None:
+		clock: Clock = Clock()
+		executor: FakeExecutor = FakeExecutor()
+		worker: Worker = Worker(executor)
+		worker.stopped = ScriptedEvent(clock, executor, fail=True)
+		worker.register(First)
+		worker.register(Second)
+		with patch.object(worker_module, "time", clock):
+			with self.assertRaisesRegex(RuntimeError, "failure"):
+				worker.run()
+		self.assertEqual(len(executor.futures), 2)
+		self.assertTrue(executor.closed)
+		return
+
+	def test_stop_waits_for_submitted_run(self) -> None:
+		clock: Clock = Clock()
+		executor: DeferredExecutor = DeferredExecutor()
+		worker: Worker = Worker(executor)
+		worker.stopped = StopAfterOccurrenceEvent(clock)
+		worker.register(First)
+		with patch.object(worker_module, "time", clock):
+			worker.run()
+		self.assertTrue(executor.deferred[0].waited)
+		self.assertTrue(executor.deferred[0].done())
+		self.assertTrue(executor.closed)
+		return
+
+	def test_fold_runs_twice(self) -> None:
+		clock: Clock = Clock()
+		executor: FakeExecutor = FakeExecutor()
+		worker: Worker = Worker(executor)
+		worker.stopped = FoldEvent(clock, executor)
+		worker.register(FoldJob)
+		with patch.object(worker_module, "time", clock):
+			with patch.object(worker_module, "datetime", FoldDateTime):
+				worker.run()
+		self.assertEqual(len(executor.futures), 2)
+		return
+
+	def test_gap_does_not_run_missing_wall_time(self) -> None:
+		clock: Clock = Clock()
+		executor: FakeExecutor = FakeExecutor()
+		worker: Worker = Worker(executor)
+		worker.stopped = ScriptedEvent(clock, executor)
+		worker.register(GapJob)
+		with patch.object(worker_module, "time", clock):
+			with patch.object(worker_module, "datetime", GapDateTime):
+				worker.run()
+		self.assertEqual(len(executor.futures), 0)
+		return
+
+	def test_completion_after_boundary_skips_occurrence(self) -> None:
+		clock: Clock = Clock()
+		executor: FakeExecutor = FakeExecutor()
+		worker: Worker = Worker(executor)
+		worker.stopped = BoundaryEvent(clock, executor)
+		worker.register(First)
+		with patch.object(worker_module, "time", clock):
+			worker.run()
+		self.assertEqual(len(executor.futures), 2)
+		return
+
+	def test_missed_minutes_are_not_replayed(self) -> None:
+		clock: Clock = Clock()
+		executor: FakeExecutor = FakeExecutor()
+		worker: Worker = Worker(executor)
+		worker.stopped = BoundaryEvent(clock, executor, skip=True)
+		worker.register(First)
+		with patch.object(worker_module, "time", clock):
+			worker.run()
+		self.assertEqual(len(executor.futures), 2)
+		return
+
+	def test_registration(self) -> None:
+		executor: FakeExecutor = FakeExecutor()
+		worker: Worker = Worker(executor)
+		worker.register(First)
+		with self.assertRaises(ValueError):
+			worker.register(First)
+		with self.assertRaises(ValueError):
+			worker.register(Task)
+		executor.shutdown()
+		return

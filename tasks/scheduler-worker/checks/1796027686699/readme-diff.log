@@ -1,0 +1,47 @@
+diff --git a/README.md b/README.md
+index b59e3d3..b41f384 100644
+--- a/README.md
++++ b/README.md
+@@ -1 +1,39 @@
+-# BeatKeeper
+\ No newline at end of file
++# BeatKeeper
++
++표준 라이브러리만 사용하는 로컬 시간 cron 워커입니다.
++
++## 사용
++
++```python
++from BeatKeeper import Run, ThreadPool, Worker
++
++class Publish(Run, schedule="*/5 * * * *"):
++  def run(self) -> str:
++    # 필요한 이벤트 발행 또는 일반 작업을 수행합니다.
++    return "완료"
++
++  def complete(self, result: object) -> None:
++    print(result)
++
++worker = Worker(ThreadPool(max_workers=2))
++worker.register(Publish)
++worker.run()
++```
++
++`stop()`은 종료를 요청하고 즉시 반환합니다. `run()`은 새 제출을 멈춘 뒤 이미 제출된 작업이 끝날 때까지 기다리고 실행기를 정리합니다. Worker를 별도 스레드에서 실행했다면 해당 스레드의 종료를 별도로 기다려야 합니다. 작업 실패는 제출을 중지하고 작업을 정리한 후 `run()`에서 전파됩니다. 같은 Worker에서 같은 Run은 동시에 실행되지 않으며 실행 중 발생은 건너뜁니다. 시작 분과 중단된 기간은 재생하지 않습니다.
++
++일정은 분, 시, 월의 일, 월, 요일 순서의 5필드 cron입니다. 숫자, 월·요일 이름, `*`, 목록, 범위와 범위 또는 `*`의 단계 표기를 지원합니다. 월의 일과 요일이 모두 제한되면 둘 중 하나가 일치할 때 실행하며, 필드에 `*`가 포함되면 해당 필드는 OR 판정에서 제한되지 않습니다. 시스템 로컬 시간의 DST에서 존재하지 않는 분은 건너뛰고 반복되는 분은 각각 실행합니다.
++
++`ThreadPool` 대신 표준 `ProcessPool`을 사용할 수 있습니다. ProcessPool의 Run 클래스와 반환 결과는 import 및 pickle이 가능해야 하며 프로세스 시작 코드를 `if __name__ == "__main__":`로 보호해야 합니다. 이벤트 전송은 사용자 `run()`에서 직접 수행합니다.
++
++## 실행
++
++프로젝트 루트의 PowerShell에서 다음을 실행합니다.
++
++```powershell
++$env:PYTHONPATH = 'src'
++python samples/ScheduledRun.py
++python -m unittest discover -s tests -v
++```
++
++샘플은 다음 분부터 `작업 실행`과 `작업 결과: 완료`를 출력하며 Ctrl+C로 종료합니다. 외부 서비스는 변경하지 않습니다.
+\ No newline at end of file
