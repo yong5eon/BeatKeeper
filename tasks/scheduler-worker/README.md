@@ -8,18 +8,18 @@
 - 작업 브랜치: `task/scheduler-worker`
 - 베이스 브랜치: `master`
 - 지식 경로: `stack/`
-- 진행 상태: `complete`
+- 진행 상태: `execute` — Future 제거 및 관련 테스트 후 인수 검증·리뷰 필요
 - 시작 기록: [작업 시작](tasks/1796024747652.md)
 - 조사 기록: [사전 조사](tasks/1796025009379.md)
 - 조사 판단 근거: [JustStream 및 표준 API 조사](context/1796025009379.md)
 - 후속 결정: [스케줄 유형 결정](tasks/1796025508600.md)
 - 요구사항: [확정 요구사항](REQUIREMENTS.md)
 - 계획: [구현 계획](PLAN.md)
-- 최신 구현: [스케줄링 워커 구현](implements/1796026983483.md)
+- 최신 구현: [Pool 결과 처리 간소화](implements/1796043588260.md)
 - 구현 실행 기록: [구현 및 관련 검증](tasks/1796026983483.md)
-- 최신 작업: [리뷰 및 README 계약 수정](tasks/1796027667374.md)
+- 최신 작업: [Pool 설계 정정과 관련 검증](tasks/1796043588260.md)
 - 완료 기록: [최종 리뷰 및 완료 정리](tasks/1796027782658.md)
-- 최종 검증: [AC-001~AC-007 결과](checks/1796027447846.md)
+- 이전 인수 검증: [Pool 실패 경로 부분 검증](checks/1796041931001.md) — 이후 코드 변경으로 Pool 관련 판정 무효
 - 리뷰 수정 검증: [README 계약 수정 확인](checks/1796027686699.md)
 - 구현 종합: [IMPLEMENTS.md](IMPLEMENTS.md)
 - 작업 종합: [TASKS.md](TASKS.md)

@@ -13,6 +13,7 @@ from .Pool import (
 from .Task import (
 	Task,
 	TaskComplete,
+	TaskError,
 	TaskSetup,
 )
 from .Worker import Worker
@@ -21,6 +22,7 @@ __all__ = [
 	"Task",
 	"TaskSetup",
 	"TaskComplete",
+	"TaskError",
 	"Properties",
 	"Weekday",
 	"Month",

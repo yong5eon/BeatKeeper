@@ -78,10 +78,10 @@ class Pool(Executor):
 
 	def count(self) -> int:
 		with self.lock:
-			return len(self.futures)
+			return len(self.pending)
 
 	def stop(self) -> None:
-		self.shutdown(wait=True)
+		self.shutdown()
 		return
 
 

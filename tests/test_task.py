@@ -4,6 +4,7 @@ from BeatKeeper import (
 	Properties,
 	Task,
 	TaskComplete,
+	TaskError,
 	TaskSetup,
 )
 from BeatKeeper.Task import execute_task
@@ -41,6 +42,18 @@ class RecordComplete(TaskComplete):
 		return
 
 
+class RecordError(TaskError):
+	def __call__(
+		self,
+		task: Task,
+		error: Exception,
+	) -> None:
+		if not isinstance(task, LifecycleJob) or str(error) != task.failure:
+			raise TypeError("error callback 인자가 올바르지 않습니다")
+		LifecycleJob.events.append("error hook")
+		return
+
+
 class LifecycleJob(
 	Task,
 	properties=Properties(),
@@ -52,6 +65,7 @@ class LifecycleJob(
 		RecordComplete("complete hook 1"),
 		RecordComplete("complete hook 2"),
 	),
+	errors=RecordError(),
 ):
 	events: list[str] = []
 	failure: str = ""
@@ -158,6 +172,7 @@ class TaskTests(unittest.TestCase):
 				"setup",
 				[
 					"setup hook 1",
+					"error hook",
 				],
 			),
 			(
@@ -166,6 +181,7 @@ class TaskTests(unittest.TestCase):
 					"setup hook 1",
 					"setup hook 2",
 					"run",
+					"error hook",
 				],
 			),
 			(
@@ -175,6 +191,7 @@ class TaskTests(unittest.TestCase):
 					"setup hook 2",
 					"run",
 					"complete hook 1",
+					"error hook",
 				],
 			),
 		):

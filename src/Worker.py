@@ -1,8 +1,4 @@
 from _thread import LockType
-from concurrent.futures import (
-	Executor,
-	Future,
-)
 from datetime import datetime
 from threading import (
 	Event,
@@ -12,19 +8,20 @@ from time import time
 from typing import Optional
 
 from .Startup import startup
+from .Executor import Executor
 from .Task import (
 	Task,
 	execute_task,
 )
 
 
-def execute_occurrence(task_type: type[Task]) -> tuple[object, float]:
+def execute_occurrence(task_type: type[Task]) -> float:
 	"""
 	실행 결과와 생명주기가 끝난 시각을 함께 반환한다.
 	"""
-	result: object = execute_task(task_type)
+	execute_task(task_type)
 	completed_at: float = time()
-	return result, completed_at
+	return completed_at
 
 
 class Worker:
@@ -40,6 +37,8 @@ class Worker:
 		self.tasks: list[type[Task]] = []
 		self.stopped: Event = Event()
 		self.lock: LockType = Lock()
+		self.active: dict[int, type[Task]] = {}
+		self.completed: dict[type[Task], float] = {}
 		return
 
 	def register(
@@ -64,11 +63,26 @@ class Worker:
 			self.stopped.set()
 		return
 
+	def receive(self) -> None:
+		while True:
+			message: Optional[tuple[Optional[int], bool, object]] = self.executor.receive()
+			if message is None:
+				break
+			task_id, success, result = message
+			if not success:
+				if not isinstance(result, BaseException):
+					raise TypeError("Pool failure is not an exception")
+				raise result
+			if task_id is None or not isinstance(result, (int, float)):
+				raise RuntimeError("Invalid task completion")
+			task_type: type[Task] = self.active.pop(task_id)
+			self.completed[task_type] = float(result)
+		return
+
 	def run(self) -> None:
 		"""
 		현재 분을 제외하고 이후 발생을 감시하며 실패를 호출자에게 전파한다.
 		"""
-		futures: dict[type[Task], Future[tuple[object, float]]] = {}
 		last_minute: int = int(time() // 60)
 		failure: Optional[BaseException] = None
 		try:
@@ -77,47 +91,39 @@ class Worker:
 				now: float = time()
 				minute: int = int(now // 60)
 				busy_at_boundary: set[type[Task]] = set()
-				for task_type, future in list(futures.items()):
-					if future.done():
-						result: tuple[object, float] = future.result()
-						completed_at: float = result[1]
-						if completed_at < (minute + 1) * 60:
-							if minute > last_minute and completed_at >= minute * 60:
-								busy_at_boundary.add(task_type)
-							del futures[task_type]
+				self.receive()
+				for task_type, completed_at in list(self.completed.items()):
+					if completed_at < (minute + 1) * 60:
+						if minute > last_minute and completed_at >= minute * 60:
+							busy_at_boundary.add(task_type)
+						del self.completed[task_type]
 				if minute > last_minute:
 					last_minute = minute
 					local_time: datetime = datetime.fromtimestamp(minute * 60)
 					for task_type in self.tasks:
 						if (
-							task_type not in futures
+							task_type not in self.active.values()
+							and task_type not in self.completed
 							and task_type not in busy_at_boundary
 							and task_type.cron.matches(local_time)
 						):
 							with self.lock:
 								if self.stopped.is_set():
 									break
-								for pending in futures.values():
-									if pending.done():
-										pending.result()
-								futures[task_type] = self.executor.submit(
+								self.receive()
+								task_id: int = self.executor.submit(
 									execute_occurrence,
 									task_type,
 								)
+								self.active[task_id] = task_type
 				delay: float = min(0.1, max(0.01, (minute + 1) * 60 - time()))
 				self.stopped.wait(delay)
 		except BaseException as error:
 			failure = error
 		finally:
 			self.stop()
-			for future in futures.values():
-				try:
-					future.result()
-				except BaseException as error:
-					if failure is None:
-						failure = error
 			try:
-				self.executor.shutdown(wait=True)
+				self.executor.shutdown()
 			except BaseException as error:
 				if failure is None:
 					failure = error

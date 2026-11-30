@@ -1,8 +1,4 @@
 import unittest
-from concurrent.futures import (
-	Executor,
-	Future,
-)
 from datetime import datetime
 from importlib import import_module
 from os import getpid
@@ -10,6 +6,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from threading import (
 	Event,
+	Lock,
 	get_ident,
 )
 from types import ModuleType
@@ -20,6 +17,7 @@ from BeatKeeper import (
 	Properties,
 	Task,
 	TaskComplete,
+	TaskError,
 	TaskSetup,
 	Pool,
 	PoolCleanup,
@@ -29,6 +27,7 @@ from BeatKeeper import (
 	Worker,
 )
 from BeatKeeper.Task import execute_task
+from BeatKeeper.Worker import execute_occurrence
 from samples.sample import (
 	DailyTask,
 	EveryFiveMinutesTask,
@@ -43,14 +42,35 @@ from samples.sample import (
 
 worker_module: ModuleType = import_module("BeatKeeper.Worker")
 pool_module: ModuleType = import_module("BeatKeeper.Pool")
-
-
 class PoolJob(
 	Task,
 	properties=Properties(),
 ):
 	def run(self) -> str:
 		return "result"
+
+
+class MarkTaskError(TaskError):
+	def __call__(self, task: Task, error: Exception) -> None:
+		error.args = ("error hook: " + str(error),)
+		return
+
+
+class FailedPoolJob(
+	Task,
+	properties=Properties(),
+	errors=MarkTaskError(),
+):
+	def run(self) -> None:
+		raise ValueError("worker task failure")
+
+
+class NonSerializableResultJob(
+	Task,
+	properties=Properties(),
+):
+	def run(self) -> object:
+		return Lock()
 
 
 class PrepareHook(TaskSetup):
@@ -134,6 +154,17 @@ def fail_pool_task() -> str:
 	raise ValueError("task failure")
 
 
+def receive_result(pool: Pool, task_id: int) -> object:
+	message: Optional[tuple[Optional[int], bool, object]] = pool.receive(timeout=30)
+	if message is None or message[0] != task_id:
+		raise RuntimeError("작업 완료 알림을 받지 못했습니다")
+	if not message[1]:
+		if not isinstance(message[2], BaseException):
+			raise TypeError("작업 실패가 예외가 아닙니다")
+		raise message[2]
+	return message[2]
+
+
 class Clock:
 	def __init__(self) -> None:
 		self.now: float = 0
@@ -143,13 +174,14 @@ class Clock:
 		return self.now
 
 
-class CapturingExecutor(Executor):
+class CapturingExecutor:
 	def __init__(
 		self,
-		executor: Executor,
+		executor: Pool,
 	) -> None:
-		self.executor: Executor = executor
-		self.futures: list[Future[object]] = []
+		self.executor: Pool = executor
+		self.submissions: list[int] = []
+		self.received: int = 0
 		self.closed: bool = False
 		return
 
@@ -158,18 +190,23 @@ class CapturingExecutor(Executor):
 		fn: object,
 		*args: object,
 		**kwargs: object,
-	) -> Future[object]:
-		future: Future[object] = self.executor.submit(fn, *args, **kwargs)
-		self.futures.append(future)
-		return future
+	) -> int:
+		if not callable(fn):
+			raise TypeError("실행할 수 없는 작업입니다")
+		task_id: int = self.executor.submit(fn, *args, **kwargs)
+		self.submissions.append(task_id)
+		return task_id
+
+	def receive(self) -> Optional[tuple[Optional[int], bool, object]]:
+		message: Optional[tuple[Optional[int], bool, object]] = self.executor.receive()
+		if message is not None:
+			self.received += 1
+		return message
 
 	def shutdown(
 		self,
-		wait: bool = True,
-		*,
-		cancel_futures: bool = False,
 	) -> None:
-		self.executor.shutdown(wait=wait, cancel_futures=cancel_futures)
+		self.executor.shutdown()
 		self.closed = True
 		return
 
@@ -189,11 +226,12 @@ class PoolEvent(Event):
 		self,
 		timeout: Optional[float] = None,
 	) -> bool:
-		if not self.executor.futures:
+		if not self.executor.submissions:
 			self.clock.now = 60
-		else:
-			self.executor.futures[0].result(timeout=30)
+		elif self.executor.received:
 			self.set()
+		else:
+			super().wait(0.01)
 		return self.is_set()
 
 
@@ -234,8 +272,8 @@ class PoolTests(unittest.TestCase):
 				(YearlyTask, None),
 			):
 				with self.subTest(task=task):
-					future: Future[object] = pool.submit(execute_task, task)
-					self.assertEqual(future.result(timeout=30), expected)
+					task_id: int = pool.submit(execute_task, task)
+					self.assertEqual(receive_result(pool, task_id), expected)
 		return
 
 	def test_sample_schedules_and_registration(self) -> None:
@@ -276,8 +314,14 @@ class PoolTests(unittest.TestCase):
 		):
 			with self.subTest(pool=pool_type):
 				with pool_type(max=1) as pool:
-					future: Future[object] = pool.submit(execute_task, PoolJob)
-					self.assertEqual(future.result(timeout=30), "result")
+					task_id: int = pool.submit(execute_task, PoolJob)
+					self.assertEqual(receive_result(pool, task_id), "result")
+		return
+
+	def test_process_task_result_stays_in_execution_environment(self) -> None:
+		with ProcessPool(max=1) as pool:
+			task_id: int = pool.submit(execute_occurrence, NonSerializableResultJob)
+			self.assertIsInstance(receive_result(pool, task_id), float)
 		return
 
 	def test_task_hooks_run_in_thread_and_process_pools(self) -> None:
@@ -287,8 +331,8 @@ class PoolTests(unittest.TestCase):
 		):
 			with self.subTest(pool=pool_type):
 				with pool_type(max=1) as pool:
-					future: Future[object] = pool.submit(execute_task, HookPoolJob)
-					self.assertEqual(future.result(timeout=30), "hook result")
+					task_id: int = pool.submit(execute_task, HookPoolJob)
+					self.assertEqual(receive_result(pool, task_id), "hook result")
 		return
 
 	def test_pool_hooks_run_once_and_cleanup_after_task_failure(self) -> None:
@@ -302,13 +346,13 @@ class PoolTests(unittest.TestCase):
 					setups=WritePoolSetup(directory),
 					cleanups=WritePoolCleanup(directory),
 				) as pool:
-					first: Future[object] = pool.submit(pool_identity)
-					self.assertEqual(first.result(timeout=30), "ready")
-					failed: Future[object] = pool.submit(fail_pool_task)
+					first: int = pool.submit(pool_identity)
+					self.assertEqual(receive_result(pool, first), "ready")
+					failed: int = pool.submit(fail_pool_task)
 					with self.assertRaisesRegex(ValueError, "task failure"):
-						failed.result(timeout=30)
-					last: Future[object] = pool.submit(pool_identity)
-					self.assertEqual(last.result(timeout=30), "ready")
+						receive_result(pool, failed)
+					last: int = pool.submit(pool_identity)
+					self.assertEqual(receive_result(pool, last), "ready")
 				lifecycles: list[list[str]] = [
 					path.read_text(encoding="utf-8").splitlines()
 					for path in Path(directory).iterdir()
@@ -336,11 +380,14 @@ class PoolTests(unittest.TestCase):
 					setups=WritePoolSetup(directory, fail=True),
 					cleanups=WritePoolCleanup(directory),
 				)
-				future: Future[object] = pool.submit(pool_identity)
+				pool.submit(pool_identity)
+				message: Optional[tuple[Optional[int], bool, object]] = pool.receive(timeout=30)
+				self.assertIsNotNone(message)
+				self.assertIsNone(message[0])
 				with self.assertRaisesRegex(RuntimeError, "pool setup failed"):
-					future.result(timeout=30)
-				with self.assertRaisesRegex(RuntimeError, "execution environment failed"):
-					pool.shutdown(wait=True)
+					raise message[2]
+				with self.assertRaisesRegex(RuntimeError, "before all tasks completed"):
+					pool.shutdown()
 				traces: list[Path] = list(Path(directory).iterdir())
 				self.assertEqual(len(traces), 1)
 				self.assertEqual(
@@ -363,10 +410,10 @@ class PoolTests(unittest.TestCase):
 						WritePoolCleanup(directory, label="last cleanup"),
 					),
 				)
-				future: Future[object] = pool.submit(pool_identity)
-				self.assertEqual(future.result(timeout=30), "ready")
-				with self.assertRaisesRegex(RuntimeError, "execution environment failed"):
-					pool.shutdown(wait=True)
+				task_id: int = pool.submit(pool_identity)
+				self.assertEqual(receive_result(pool, task_id), "ready")
+				with self.assertRaisesRegex(RuntimeError, "pool cleanup failed"):
+					pool.shutdown()
 				traces: list[Path] = list(Path(directory).iterdir())
 				self.assertEqual(len(traces), 1)
 				self.assertEqual(
@@ -377,6 +424,18 @@ class PoolTests(unittest.TestCase):
 						"last cleanup",
 					],
 				)
+		return
+
+	def test_shutdown_reports_unread_task_failure(self) -> None:
+		for pool_type in (
+			ThreadPool,
+			ProcessPool,
+		):
+			with self.subTest(pool=pool_type):
+				pool = pool_type(max=1)
+				pool.submit(fail_pool_task)
+				with self.assertRaisesRegex(ValueError, "task failure"):
+					pool.shutdown()
 		return
 
 	def test_unused_pool_does_not_run_lifecycle_hooks(self) -> None:
@@ -407,6 +466,23 @@ class PoolTests(unittest.TestCase):
 				worker.register(PoolJob)
 				with patch.object(worker_module, "time", clock):
 					worker.run()
-				self.assertEqual(len(executor.futures), 1)
+				self.assertEqual(len(executor.submissions), 1)
+				self.assertTrue(executor.closed)
+		return
+
+	def test_worker_propagates_failures_from_both_pools(self) -> None:
+		for pool_type in (
+			ThreadPool,
+			ProcessPool,
+		):
+			with self.subTest(pool=pool_type):
+				clock: Clock = Clock()
+				executor: CapturingExecutor = CapturingExecutor(pool_type(max=1))
+				worker: Worker = Worker(executor)
+				worker.stopped = PoolEvent(clock, executor)
+				worker.register(FailedPoolJob)
+				with patch.object(worker_module, "time", clock):
+					with self.assertRaisesRegex(ValueError, "error hook: worker task failure"):
+						worker.run()
 				self.assertTrue(executor.closed)
 		return

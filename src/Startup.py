@@ -82,5 +82,6 @@ def startup(
 		)
 		lines.append(f"      setups: {hook_names(task.setups)}")
 		lines.append(f"      completes: {hook_names(task.completes)}")
+		lines.append(f"      errors: {hook_names(task.errors)}")
 	print("\n".join(lines) + "\n", flush=True)
 	return

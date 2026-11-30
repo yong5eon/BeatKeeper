@@ -1,8 +1,4 @@
 import unittest
-from concurrent.futures import (
-	Executor,
-	Future,
-)
 from contextlib import redirect_stdout
 from datetime import datetime
 from importlib import import_module
@@ -102,6 +98,17 @@ class GapJob(
 		return
 
 
+class AfterGapJob(
+	Task,
+	properties=Properties(
+		minute="0",
+		hour="3",
+	),
+):
+	def run(self) -> None:
+		return
+
+
 class FoldJob(
 	Task,
 	properties=Properties(
@@ -122,9 +129,34 @@ class Clock:
 		return self.now
 
 
-class FakeExecutor(Executor):
+class FakeJob:
 	def __init__(self) -> None:
-		self.futures: list[Future[object]] = []
+		self.value: Optional[tuple[object, float]] = None
+		self.error: Optional[Exception] = None
+		self.delivered: bool = False
+		self.waited: bool = False
+		return
+
+	def done(self) -> bool:
+		return self.value is not None or self.error is not None
+
+	def set_result(self, result: tuple[object, float]) -> None:
+		self.value = result
+		return
+
+	def set_exception(self, error: Exception) -> None:
+		self.error = error
+		return
+
+
+class FakeExecutor:
+	def __init__(
+		self,
+		clock: Optional[Clock] = None,
+	) -> None:
+		self.clock: Optional[Clock] = clock
+		self.jobs: list[FakeJob] = []
+		self.submissions: list[tuple[float, object]] = []
 		self.closed: bool = False
 		return
 
@@ -133,41 +165,34 @@ class FakeExecutor(Executor):
 		fn: object,
 		*args: object,
 		**kwargs: object,
-	) -> Future[object]:
-		future: Future[object] = Future()
-		self.futures.append(future)
-		return future
+	) -> int:
+		job: FakeJob = FakeJob()
+		self.jobs.append(job)
+		if self.clock is not None:
+			self.submissions.append((self.clock.now, args[0]))
+		return len(self.jobs) - 1
+
+	def receive(self) -> Optional[tuple[Optional[int], bool, object]]:
+		for index, job in enumerate(self.jobs):
+			if job.done() and not job.delivered:
+				job.delivered = True
+				if job.error is not None:
+					return index, False, job.error
+				if job.value is not None:
+					return index, True, float(job.value[1])
+		return None
 
 	def shutdown(
 		self,
-		wait: bool = True,
-		*,
-		cancel_futures: bool = False,
 	) -> None:
 		self.closed = True
 		return
 
 
-class DeferredFuture(Future[object]):
-	def __init__(self) -> None:
-		super().__init__()
-		self.waited: bool = False
-		return
-
-	def result(
-		self,
-		timeout: Optional[float] = None,
-	) -> object:
-		self.waited = True
-		if not self.done():
-			self.set_result((None, 0))
-		return super().result(timeout=timeout)
-
-
 class DeferredExecutor(FakeExecutor):
 	def __init__(self) -> None:
 		super().__init__()
-		self.deferred: list[DeferredFuture] = []
+		self.deferred: list[FakeJob] = []
 		return
 
 	def submit(
@@ -175,11 +200,19 @@ class DeferredExecutor(FakeExecutor):
 		fn: object,
 		*args: object,
 		**kwargs: object,
-	) -> Future[object]:
-		future: DeferredFuture = DeferredFuture()
-		self.futures.append(future)
-		self.deferred.append(future)
-		return future
+	) -> int:
+		job: FakeJob = FakeJob()
+		self.jobs.append(job)
+		self.deferred.append(job)
+		return len(self.jobs) - 1
+
+	def shutdown(self) -> None:
+		for job in self.deferred:
+			job.waited = True
+			if not job.done():
+				job.set_result((None, 0))
+		super().shutdown()
+		return
 
 
 class ScriptedEvent(Event):
@@ -188,11 +221,13 @@ class ScriptedEvent(Event):
 		clock: Clock,
 		executor: FakeExecutor,
 		fail: bool = False,
+		stagger: bool = False,
 	) -> None:
 		super().__init__()
 		self.clock: Clock = clock
 		self.executor: FakeExecutor = executor
 		self.fail: bool = fail
+		self.stagger: bool = stagger
 		self.ticks: int = 0
 		return
 
@@ -202,12 +237,14 @@ class ScriptedEvent(Event):
 	) -> bool:
 		self.ticks += 1
 		if self.fail and self.ticks == 2:
-			self.executor.futures[0].set_exception(RuntimeError("failure"))
-			self.executor.futures[1].set_result((None, self.clock.now))
+			self.executor.jobs[0].set_exception(RuntimeError("failure"))
+			self.executor.jobs[1].set_result((None, self.clock.now))
+		elif self.stagger and self.ticks == 2:
+			self.executor.jobs[1].set_result((None, self.clock.now - 1))
 		elif not self.fail and self.ticks in (3, 4):
-			for future in self.executor.futures:
-				if not future.done():
-					future.set_result((None, self.clock.now - 1))
+			for job in self.executor.jobs:
+				if not job.done():
+					job.set_result((None, self.clock.now - 1))
 			if self.ticks == 4:
 				self.set()
 		self.clock.now += 60
@@ -241,10 +278,12 @@ class FoldEvent(Event):
 		self,
 		clock: Clock,
 		executor: FakeExecutor,
+		busy: bool = False,
 	) -> None:
 		super().__init__()
 		self.clock: Clock = clock
 		self.executor: FakeExecutor = executor
+		self.busy: bool = busy
 		self.ticks: int = 0
 		return
 
@@ -256,10 +295,12 @@ class FoldEvent(Event):
 		if self.ticks == 1:
 			self.clock.now = 60
 		elif self.ticks == 2:
-			self.executor.futures[0].set_result((None, 60))
+			if not self.busy:
+				self.executor.jobs[0].set_result((None, 60))
 			self.clock.now = 3660
 		else:
-			self.executor.futures[1].set_result((None, 3660))
+			index: int = 0 if self.busy else 1
+			self.executor.jobs[index].set_result((None, 3660))
 			self.set()
 		return self.is_set()
 
@@ -306,17 +347,17 @@ class BoundaryEvent(Event):
 			self.clock.now = 60
 		elif self.ticks == 2:
 			if self.skip:
-				self.executor.futures[0].set_result((None, 61))
+				self.executor.jobs[0].set_result((None, 61))
 				self.clock.now = 240
 			else:
-				self.executor.futures[0].set_result((None, 121))
+				self.executor.jobs[0].set_result((None, 121))
 				self.clock.now = 122
 		elif self.ticks == 3 and not self.skip:
 			self.clock.now = 180
 		else:
-			for future in self.executor.futures:
-				if not future.done():
-					future.set_result((None, self.clock.now))
+			for job in self.executor.jobs:
+				if not job.done():
+					job.set_result((None, self.clock.now))
 			self.set()
 		return self.is_set()
 
@@ -385,16 +426,22 @@ class WorkerTests(unittest.TestCase):
 
 	def test_skip_overlap_stop_and_drain(self) -> None:
 		clock: Clock = Clock()
-		executor: FakeExecutor = FakeExecutor()
+		executor: FakeExecutor = FakeExecutor(clock)
 		worker: Worker = Worker(executor)
-		worker.stopped = ScriptedEvent(clock, executor)
+		worker.stopped = ScriptedEvent(clock, executor, stagger=True)
 		worker.register(First)
 		worker.register(Second)
 		with patch.object(worker_module, "time", clock):
 			worker.run()
-		self.assertEqual(len(executor.futures), 4)
+		self.assertEqual(executor.submissions, [
+			(60, First),
+			(60, Second),
+			(120, Second),
+			(180, First),
+			(180, Second),
+		])
 		self.assertTrue(executor.closed)
-		self.assertTrue(all(future.done() for future in executor.futures))
+		self.assertTrue(all(job.done() for job in executor.jobs))
 		return
 
 	def test_failure_stops_and_drains(self) -> None:
@@ -407,7 +454,7 @@ class WorkerTests(unittest.TestCase):
 		with patch.object(worker_module, "time", clock):
 			with self.assertRaisesRegex(RuntimeError, "failure"):
 				worker.run()
-		self.assertEqual(len(executor.futures), 2)
+		self.assertEqual(len(executor.jobs), 2)
 		self.assertTrue(executor.closed)
 		return
 
@@ -426,48 +473,70 @@ class WorkerTests(unittest.TestCase):
 
 	def test_fold_runs_twice(self) -> None:
 		clock: Clock = Clock()
-		executor: FakeExecutor = FakeExecutor()
+		executor: FakeExecutor = FakeExecutor(clock)
 		worker: Worker = Worker(executor)
 		worker.stopped = FoldEvent(clock, executor)
 		worker.register(FoldJob)
 		with patch.object(worker_module, "time", clock):
 			with patch.object(worker_module, "datetime", FoldDateTime):
 				worker.run()
-		self.assertEqual(len(executor.futures), 2)
+		self.assertEqual(executor.submissions, [
+			(60, FoldJob),
+			(3660, FoldJob),
+		])
+		return
+
+	def test_fold_skips_second_occurrence_while_busy(self) -> None:
+		clock: Clock = Clock()
+		executor: FakeExecutor = FakeExecutor(clock)
+		worker: Worker = Worker(executor)
+		worker.stopped = FoldEvent(clock, executor, busy=True)
+		worker.register(FoldJob)
+		with patch.object(worker_module, "time", clock):
+			with patch.object(worker_module, "datetime", FoldDateTime):
+				worker.run()
+		self.assertEqual(executor.submissions, [(60, FoldJob)])
 		return
 
 	def test_gap_does_not_run_missing_wall_time(self) -> None:
 		clock: Clock = Clock()
-		executor: FakeExecutor = FakeExecutor()
+		executor: FakeExecutor = FakeExecutor(clock)
 		worker: Worker = Worker(executor)
 		worker.stopped = ScriptedEvent(clock, executor)
 		worker.register(GapJob)
+		worker.register(AfterGapJob)
 		with patch.object(worker_module, "time", clock):
 			with patch.object(worker_module, "datetime", GapDateTime):
 				worker.run()
-		self.assertEqual(len(executor.futures), 0)
+		self.assertEqual(executor.submissions, [(120, AfterGapJob)])
 		return
 
 	def test_completion_after_boundary_skips_occurrence(self) -> None:
 		clock: Clock = Clock()
-		executor: FakeExecutor = FakeExecutor()
+		executor: FakeExecutor = FakeExecutor(clock)
 		worker: Worker = Worker(executor)
 		worker.stopped = BoundaryEvent(clock, executor)
 		worker.register(First)
 		with patch.object(worker_module, "time", clock):
 			worker.run()
-		self.assertEqual(len(executor.futures), 2)
+		self.assertEqual(executor.submissions, [
+			(60, First),
+			(180, First),
+		])
 		return
 
 	def test_missed_minutes_are_not_replayed(self) -> None:
 		clock: Clock = Clock()
-		executor: FakeExecutor = FakeExecutor()
+		executor: FakeExecutor = FakeExecutor(clock)
 		worker: Worker = Worker(executor)
 		worker.stopped = BoundaryEvent(clock, executor, skip=True)
 		worker.register(First)
 		with patch.object(worker_module, "time", clock):
 			worker.run()
-		self.assertEqual(len(executor.futures), 2)
+		self.assertEqual(executor.submissions, [
+			(60, First),
+			(240, First),
+		])
 		return
 
 	def test_registration(self) -> None:
