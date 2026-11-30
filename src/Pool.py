@@ -33,30 +33,30 @@ class PoolCleanup(ABC):
 		raise NotImplementedError
 
 
-def pool_hooks(
-	hooks: Optional[Union[Callable[[], None], Sequence[Callable[[], None]]]],
-) -> tuple[Callable[[], None], ...]:
-	result: tuple[Callable[[], None], ...]
-	if hooks is None:
-		result = ()
-	elif isinstance(hooks, Sequence):
-		result = tuple(hooks)
-	else:
-		result = (hooks,)
-	if not all(callable(hook) for hook in result):
-		raise TypeError("Pool hooks must be callable")
-	return result
-
-
-def pool_size(max: Optional[int]) -> int:
-	if max is None:
-		return cpu_count() or 1
-	if isinstance(max, bool) or not isinstance(max, int) or max < 1:
-		raise ValueError("Pool size must be a positive integer")
-	return max
-
-
 class Pool(Executor):
+	@staticmethod
+	def cb(
+		hooks: Optional[Union[Callable[[], None], Sequence[Callable[[], None]]]],
+	) -> tuple[Callable[[], None], ...]:
+		result: tuple[Callable[[], None], ...]
+		if hooks is None:
+			result = ()
+		elif isinstance(hooks, Sequence):
+			result = tuple(hooks)
+		else:
+			result = (hooks,)
+		if not all(callable(hook) for hook in result):
+			raise TypeError("Pool hooks must be callable")
+		return result
+
+	@staticmethod
+	def resolve_pool_size(max: Optional[int]) -> int:
+		if max is None:
+			return cpu_count() or 1
+		if isinstance(max, bool) or not isinstance(max, int) or max < 1:
+			raise ValueError("Pool size must be a positive integer")
+		return max
+
 	def __init__(
 		self,
 		max: Optional[int] = None,
@@ -64,11 +64,11 @@ class Pool(Executor):
 		cleanups: Optional[Union[PoolCleanup, Sequence[PoolCleanup]]] = None,
 		process: bool = False,
 	) -> None:
-		size: int = pool_size(max)
+		size: int = self.resolve_pool_size(max)
 		super().__init__(
 			size,
-			pool_hooks(setups),
-			pool_hooks(cleanups),
+			self.cb(setups),
+			self.cb(cleanups),
 			process=process,
 		)
 		return

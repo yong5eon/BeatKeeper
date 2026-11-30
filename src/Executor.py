@@ -20,81 +20,81 @@ from typing import (
 )
 
 
-def run_cleanups(cleanups: Sequence[Callable[[], None]]) -> None:
-	failure: Optional[BaseException] = None
-	for cleanup in cleanups:
-		try:
-			cleanup()
-		except BaseException as error:
-			if failure is not None:
-				error.__context__ = failure
-			failure = error
-	if failure is not None:
-		raise failure
-	return
-
-
-def send_result(
-	outgoing: Any,
-	message: tuple[Optional[int], bool, object],
-	process: bool,
-) -> None:
-	if process:
-		try:
-			payload: bytes = dumps(message)
-		except Exception as error:
-			payload = dumps((
-				message[0],
-				False,
-				RuntimeError("Cannot serialize execution outcome: " + repr(error)),
-			))
-		outgoing.put(payload)
-	else:
-		outgoing.put(message)
-	return
-
-
-def execute_loop(
-	incoming: Any,
-	outgoing: Any,
-	setups: Sequence[Callable[[], None]],
-	cleanups: Sequence[Callable[[], None]],
-	process: bool,
-) -> None:
-	ready: bool = False
-	try:
-		for setup in setups:
-			setup()
-		ready = True
-		while True:
-			message: Any = incoming.get()
-			if message is None:
-				break
-			task_id: int
-			payload: Any
-			task_id, payload = message
-			try:
-				function: Callable[..., Any]
-				args: tuple[Any, ...]
-				kwargs: dict[str, Any]
-				function, args, kwargs = loads(payload) if process else payload
-				result: Any = function(*args, **kwargs)
-			except BaseException as error:
-				send_result(outgoing, (task_id, False, error), process)
-			else:
-				send_result(outgoing, (task_id, True, result), process)
-	except BaseException as error:
-		send_result(outgoing, (None, False, error), process)
-	finally:
-		if ready:
-			try:
-				run_cleanups(cleanups)
-			except BaseException as error:
-				send_result(outgoing, (None, False, error), process)
-	return
-
-
 class Executor:
+	@staticmethod
+	def cleanup(cleanup_hooks: Sequence[Callable[[], None]]) -> None:
+		failure: Optional[BaseException] = None
+		for cleanup in cleanup_hooks:
+			try:
+				cleanup()
+			except BaseException as error:
+				if failure is not None:
+					error.__context__ = failure
+				failure = error
+		if failure is not None:
+			raise failure
+		return
+
+	@staticmethod
+	def send(
+		outgoing: Any,
+		message: tuple[Optional[int], bool, object],
+		process: bool,
+	) -> None:
+		if process:
+			try:
+				payload: bytes = dumps(message)
+			except Exception as error:
+				payload = dumps((
+					message[0],
+					False,
+					RuntimeError("Cannot serialize execution outcome: " + repr(error)),
+				))
+			outgoing.put(payload)
+		else:
+			outgoing.put(message)
+		return
+
+	@staticmethod
+	def execute(
+		incoming: Any,
+		outgoing: Any,
+		setups: Sequence[Callable[[], None]],
+		cleanup_hooks: Sequence[Callable[[], None]],
+		process: bool,
+	) -> None:
+		ready: bool = False
+		try:
+			for setup in setups:
+				setup()
+			ready = True
+			while True:
+				message: Any = incoming.get()
+				if message is None:
+					break
+				task_id: int
+				payload: Any
+				task_id, payload = message
+				try:
+					function: Callable[..., Any]
+					args: tuple[Any, ...]
+					kwargs: dict[str, Any]
+					function, args, kwargs = loads(payload) if process else payload
+					result: Any = function(*args, **kwargs)
+				except BaseException as error:
+					Executor.send(outgoing, (task_id, False, error), process)
+				else:
+					Executor.send(outgoing, (task_id, True, result), process)
+		except BaseException as error:
+			Executor.send(outgoing, (None, False, error), process)
+		finally:
+			if ready:
+				try:
+					Executor.cleanup(cleanup_hooks)
+				except BaseException as error:
+					Executor.send(outgoing, (None, False, error), process)
+		return
+
 	def __init__(
 		self,
 		max_workers: int,
@@ -138,9 +138,9 @@ class Executor:
 					self.process,
 				)
 				if context is not None:
-					worker = context.Process(target=execute_loop, args=args)
+					worker = context.Process(target=Executor.execute, args=args)
 				else:
-					worker = Thread(target=execute_loop, args=args, name=f"PoolWorker-{index}")
+					worker = Thread(target=Executor.execute, args=args, name=f"PoolWorker-{index}")
 				worker.start()
 				self.workers.append(worker)
 		except BaseException:

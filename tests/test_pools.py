@@ -26,7 +26,6 @@ from BeatKeeper import (
 	ThreadPool,
 	Worker,
 )
-from BeatKeeper.Task import execute_task
 from BeatKeeper.Worker import execute_occurrence
 from samples.sample import (
 	DailyTask,
@@ -272,7 +271,7 @@ class PoolTests(unittest.TestCase):
 				(YearlyTask, None),
 			):
 				with self.subTest(task=task):
-					task_id: int = pool.submit(execute_task, task)
+					task_id: int = pool.submit(Task.execute, task)
 					self.assertEqual(receive_result(pool, task_id), expected)
 		return
 
@@ -314,7 +313,7 @@ class PoolTests(unittest.TestCase):
 		):
 			with self.subTest(pool=pool_type):
 				with pool_type(max=1) as pool:
-					task_id: int = pool.submit(execute_task, PoolJob)
+					task_id: int = pool.submit(Task.execute, PoolJob)
 					self.assertEqual(receive_result(pool, task_id), "result")
 		return
 
@@ -331,7 +330,7 @@ class PoolTests(unittest.TestCase):
 		):
 			with self.subTest(pool=pool_type):
 				with pool_type(max=1) as pool:
-					task_id: int = pool.submit(execute_task, HookPoolJob)
+					task_id: int = pool.submit(Task.execute, HookPoolJob)
 					self.assertEqual(receive_result(pool, task_id), "hook result")
 		return
 

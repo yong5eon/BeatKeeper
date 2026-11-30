@@ -24,9 +24,9 @@
 - 워커 시작 시각을 포함하지 않고 그 이후 첫 일치 분부터 실행한다. 워커가 실행되지 않은 동안의 발생은 재생하지 않는다.
 - 한 `Worker`에 등록된 같은 `Task`의 실행은 동시에 하나만 허용한다. 이전 실행 중 도래한 발생은 건너뛰며 대기열에 쌓지 않는다. 여러 Worker 간 중복 방지는 제공하지 않는다.
 - 각 발생은 실행 풀에 제출한다. 작업 예외는 감추지 않고 새 발생 제출을 멈춘 뒤 이미 제출된 작업을 정리하고 `Worker.run()` 호출자에게 전달한다. 정상 종료 요청도 새 발생 제출을 멈추고 이미 제출된 작업이 끝날 때까지 기다린다.
-- `setups`는 각 작업 실행 전에, `completes`는 `run()` 성공 후에 같은 실행 풀 환경에서 호출한다. callback에는 Task 인스턴스를 전달하고 `completes`에는 결과도 전달한다. setup 또는 run에서 예외가 나면 이후 단계는 호출하지 않는다.
-- Pool의 `setups`와 `cleanups`는 각 실행 환경의 시작과 종료에 호출한다.
-- ProcessPool에 제출하는 Task와 반환 결과는 표준 라이브러리의 직렬화 제약을 만족해야 하며, 사용 예제는 프로세스 시작 보호를 포함한다.
+- `Task.execute(task_type)`은 새 Task 인스턴스를 만들어 `setups` → `run` → `completes`를 실행하고 결과를 반환한다. callback에는 Task 인스턴스를 전달하고 `completes`에는 결과도 전달한다. setup, run 또는 complete에서 예외가 나면 남은 정상 단계 대신 `errors`에 인스턴스와 예외를 전달하고 오류를 전파한다. error hook이 실패하면 이후 error hook은 실행되지 않고 그 오류를 전파한다.
+- Pool의 `setups`와 `cleanups`는 각 실행 환경의 시작과 종료에 호출한다. setup이 모두 성공한 경우에만 cleanup을 실행하고, cleanup 실패 시에도 나머지 cleanup을 시도한다. Pool은 작업 ID, 성공 여부와 결과 또는 예외로 완료·실패를 알리며 실행 환경 오류의 작업 ID는 `None`이다. 받지 않은 오류는 종료 시 전파한다.
+- ProcessPool에 제출하는 Task와 hook은 import 및 pickle이 가능해야 하며, 사용 예제는 프로세스 시작 보호를 포함한다. Worker는 `execute_occurrence`를 제출하고 성공 시 완료 시각만 받으므로 Task 반환값은 직렬화할 필요가 없다. `pool.submit(Task.execute, TaskType)`으로 직접 제출하면 반환값이 프로세스 간 전송되므로 pickle 가능해야 한다.
 
 ## 제약 및 호환성
 
@@ -41,7 +41,7 @@
 - **AC-002:** 와일드카드, 목록, 범위, 단계, 월·요일 이름과 월의 일/요일 조합 규칙이 명세된 cron 시각과 일치한다.
 - **AC-003:** 로컬 시간에서 다음 일치 분을 판정하며, 시작 전·중단 기간의 발생은 재생되지 않고 DST 존재하지 않는 시각은 건너뛰며 반복 시각은 각각 판정된다.
 - **AC-004:** 동일 Task의 실행이 겹치지 않고 실행 중 발생은 누적되지 않으며, 다른 등록 Task는 실행 풀의 동시성에 따라 진행될 수 있다.
-- **AC-005:** 실행별 순서는 `setups` → `run` → `completes`이고, 예외는 후속 hook이나 성공처럼 숨겨지지 않는다.
+- **AC-005:** 실행별 순서는 `setups` → `run` → `completes`이고, 실패 시 `errors`에 전달한 뒤 오류를 전파한다.
 - **AC-006:** ThreadPool 및 ProcessPool 실행기 모두에서 등록된 작업이 풀을 통해 실행되고 정상 종료 시 실행기가 정리된다. ProcessPool 샘플은 spawn 환경에서 실행 가능하다.
 - **AC-007:** 작업 구현이 이벤트 발행이나 일반 작업을 수행할 수 있고, 별도 외부 라이브러리 없이 샘플과 테스트를 실행할 수 있다.
 - **AC-008:** `Weekday`·`Month`의 상수와 단일 값·범위로 월과 요일을 설정할 수 있다.
@@ -54,3 +54,6 @@
 - interval 기반 실행: 요구사항에서 제거.
 - 시간대: 시스템 로컬 시간.
 - 후속 결정: `Task`, `Properties` 필드명, 월·요일 상수와 범위, Pool lifecycle 및 `max`, 시작 표시.
+- 실행 책임과 명명: `Task.execute(task_type)`, `Pool.resolve_pool_size`·`Pool.cb`, `Executor.cleanup`·`Executor.send`·`Executor.execute`를 static method로 둔다. Executor의 정리 callback 목록은 `self.cleanups`로 보관한다.
+- 현재 코드와 `samples/sample.py`를 확정 기준으로 삼아 문서·검증·작업 기록을 맞춘다. 로고는 7줄 전체에 강약이 오가는 색상을 적용한다.
+- 재개 리뷰에서 재현된 완료 알림 경계 누락만 사용자 승인으로 최소 수정한다. 실제 완료 시각이 경계 전이면 다음 발생을 실행하고 경계와 같거나 이후이면 건너뛴다. 다른 확정 구현과 샘플은 보존한다.

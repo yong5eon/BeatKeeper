@@ -7,7 +7,6 @@ from BeatKeeper import (
 	TaskError,
 	TaskSetup,
 )
-from BeatKeeper.Task import execute_task
 
 
 class RecordSetup(TaskSetup):
@@ -159,7 +158,7 @@ class TaskTests(unittest.TestCase):
 		self.assertFalse(hasattr(Task, "complete"))
 		LifecycleJob.events.clear()
 		LifecycleJob.failure = ""
-		self.assertEqual(execute_task(LifecycleJob), "result")
+		self.assertEqual(Task.execute(LifecycleJob), "result")
 		self.assertEqual(LifecycleJob.events, [
 			"setup hook 1",
 			"setup hook 2",
@@ -198,6 +197,6 @@ class TaskTests(unittest.TestCase):
 			LifecycleJob.events.clear()
 			LifecycleJob.failure = failure
 			with self.assertRaisesRegex(RuntimeError, failure):
-				execute_task(LifecycleJob)
+				Task.execute(LifecycleJob)
 			self.assertEqual(LifecycleJob.events, expected)
 		return

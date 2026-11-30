@@ -410,7 +410,12 @@ class WorkerTests(unittest.TestCase):
 				text: str = output.getvalue()
 				self.assertIn("Executor: FakeExecutor", text)
 				self.assertIn("Tasks: 0 tasks", text)
-				self.assertEqual(text.count("\033[38;5;"), 5 if not no_color else 0)
+				self.assertTrue(text.startswith("\n\033[38;5;39m" if not no_color else LOGO))
+				self.assertEqual(text.count("\033[38;5;"), 7 if not no_color else 0)
+				if not no_color:
+					for line in LOGO.splitlines()[1:8]:
+						self.assertIn(f"{line}\033[0m\n", text)
+				self.assertIn('\n"Keep your tasks in rhythm."\n', text)
 				self.assertEqual("\033[1;38;5;51mStarting Worker\033[0m" in text, not no_color)
 				self.assertTrue(executor.closed)
 		return
@@ -523,6 +528,58 @@ class WorkerTests(unittest.TestCase):
 			(60, First),
 			(180, First),
 		])
+		return
+
+	def test_completion_received_before_submission_uses_boundary(self) -> None:
+		for completed_at in (
+			59.9,
+			60.0,
+			60.1,
+		):
+			with self.subTest(completed_at=completed_at):
+				clock: Clock = Clock()
+				executor: FakeExecutor = FakeExecutor(clock)
+				worker: Worker = Worker(executor)
+				worker.stopped = StopAfterOccurrenceEvent(clock)
+				worker.active[99] = Second
+				worker.register(First)
+				worker.register(Second)
+				with patch.object(worker_module, "time", clock):
+					with patch.object(
+						executor,
+						"receive",
+						side_effect=[
+							None,
+							None,
+							(
+								99,
+								True,
+								completed_at,
+							),
+							None,
+							None,
+						],
+					):
+						worker.run()
+				if completed_at == 59.9:
+					self.assertEqual(executor.submissions, [
+						(
+							60,
+							First,
+						),
+						(
+							60,
+							Second,
+						),
+					])
+				else:
+					self.assertEqual(executor.submissions, [
+						(
+							60,
+							First,
+						),
+					])
+				self.assertTrue(executor.closed)
 		return
 
 	def test_missed_minutes_are_not_replayed(self) -> None:

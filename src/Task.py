@@ -100,20 +100,20 @@ class Task(ABC):
 		"""
 		raise NotImplementedError
 
-
-def execute_task(task_type: type[Task]) -> object:
-	"""
-	실행 풀에서 새 인스턴스의 lifecycle을 수행한다.
-	"""
-	instance: Task = task_type()
-	try:
-		for setup in task_type.setups:
-			setup(instance)
-		result: object = instance.run()
-		for complete in task_type.completes:
-			complete(instance, result)
-	except Exception as error:
-		for handler in task_type.errors:
-			handler(instance, error)
-		raise
-	return result
+	@staticmethod
+	def execute(task_type: type["Task"]) -> object:
+		"""
+		실행 풀에서 새 인스턴스의 lifecycle을 수행한다.
+		"""
+		instance: Task = task_type()
+		try:
+			for setup in task_type.setups:
+				setup(instance)
+			result: object = instance.run()
+			for complete in task_type.completes:
+				complete(instance, result)
+		except Exception as error:
+			for handler in task_type.errors:
+				handler(instance, error)
+			raise
+		return result

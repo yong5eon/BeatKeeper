@@ -16,15 +16,52 @@ if TYPE_CHECKING:
 	from .Worker import Worker
 
 
-LOGO: str = (
-	"####   #####   ###   #####  #   #  #####  #####  ####   #####  ####\n"
-	"#   #  #      #   #    #    #  #   #      #      #   #  #      #   #\n"
-	"####   ####   #####    #    ###    ####   ####   ####   ####   ####\n"
-	"#   #  #      #   #    #    #  #   #      #      #      #      #  #\n"
-	"####   #####  #   #    #    #   #  #####  #####  #      #####  #   #\n"
-	"\n"
-	"Keep your tasks in rhythm."
-)
+
+# https://patorjk.com/software/taag/#p=display&f=Coder+Mini&t=JustStream&x=none&v=4&h=4&w=80&we=false
+LOGO = r"""
+▄▄▄▄▄▄▄                     ▄▄▄   ▄▄▄
+███▀▀███▄              ██   ███ ▄███▀
+███▄▄███▀ ▄█▀█▄  ▀▀█▄ ▀██▀▀ ███████   ▄█▀█▄ ▄█▀█▄ ████▄ ▄█▀█▄ ████▄
+███  ███▄ ██▄█▀ ▄█▀██  ██   ███▀███▄  ██▄█▀ ██▄█▀ ██ ██ ██▄█▀ ██ ▀▀
+████████▀ ▀█▄▄▄ ▀█▄██  ██   ███  ▀███ ▀█▄▄▄ ▀█▄▄▄ ████▀ ▀█▄▄▄ ██
+                                                  ██
+                                                  ▀▀
+
+"Keep your tasks in rhythm."
+"""
+
+
+def supports_color() -> bool:
+	return (
+		getattr(sys.stdout, 'isatty', lambda: False)()
+		and not environ.get('NO_COLOR')
+	)
+
+
+def colorize_logo(logo: str) -> str:
+	colors = (
+		'\033[38;5;39m',
+		'\033[38;5;45m',
+		'\033[38;5;51m',
+		'\033[38;5;87m',
+		'\033[38;5;51m',
+		'\033[38;5;45m',
+		'\033[38;5;39m',
+	)
+	reset = '\033[0m'
+	colorized_lines = []
+	art_line = 0
+	for line in logo.splitlines(keepends=True):
+		if line.strip() and art_line < len(colors):
+			newline = '\n' if line.endswith('\n') else ''
+			colorized_lines.append(
+				f'{colors[art_line]}{line[:-1] if newline else line}'
+				f'{reset}{newline}',
+			)
+			art_line += 1
+		else:
+			colorized_lines.append(line)
+	return ''.join(colorized_lines)
 
 
 def hook_names(hooks: Sequence[Callable[..., object]]) -> str:
@@ -45,18 +82,8 @@ def startup(
 	"""
 	logo: str = LOGO
 	title: str = "Starting Worker"
-	if sys.stdout.isatty() and not environ.get("NO_COLOR"):
-		colors: tuple[str, ...] = (
-			"\033[38;5;39m",
-			"\033[38;5;45m",
-			"\033[38;5;51m",
-			"\033[38;5;45m",
-			"\033[38;5;39m",
-		)
-		logo_lines: list[str] = LOGO.splitlines()
-		for index, color in enumerate(colors):
-			logo_lines[index] = f"{color}{logo_lines[index]}\033[0m"
-		logo = "\n".join(logo_lines)
+	if supports_color():
+		logo = colorize_logo(LOGO)
 		title = f"\033[1;38;5;51m{title}\033[0m"
 	lines: list[str] = [
 		logo,

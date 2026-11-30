@@ -9,17 +9,14 @@ from typing import Optional
 
 from .Startup import startup
 from .Executor import Executor
-from .Task import (
-	Task,
-	execute_task,
-)
+from .Task import Task
 
 
 def execute_occurrence(task_type: type[Task]) -> float:
 	"""
 	실행 결과와 생명주기가 끝난 시각을 함께 반환한다.
 	"""
-	execute_task(task_type)
+	Task.execute(task_type)
 	completed_at: float = time()
 	return completed_at
 
@@ -103,7 +100,10 @@ class Worker:
 					for task_type in self.tasks:
 						if (
 							task_type not in self.active.values()
-							and task_type not in self.completed
+							and (
+								task_type not in self.completed
+								or self.completed[task_type] < minute * 60
+							)
 							and task_type not in busy_at_boundary
 							and task_type.cron.matches(local_time)
 						):

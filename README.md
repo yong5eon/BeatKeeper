@@ -63,7 +63,9 @@ worker.register(Publish)
 worker.run()
 ```
 
-`setups`, `completes`, `errors`는 단일 callback 또는 순서가 있는 callback 시퀀스를 받습니다. Setup은 `run()` 전에, Complete는 성공한 뒤 실행됩니다. Setup·작업·Complete가 실패하면 Error에 Task 인스턴스와 예외를 전달하고 오류를 전파합니다.
+`setups`, `completes`, `errors`는 단일 callback 또는 순서가 있는 callback 시퀀스를 받습니다. Setup은 `run()` 전에, Complete는 성공한 뒤 실행됩니다. Setup·작업·Complete가 실패하면 Error에 Task 인스턴스와 예외를 전달하고 오류를 전파합니다. Error callback이 실패하면 이후 Error callback은 실행되지 않고 그 오류가 전파됩니다.
+
+`Task.execute(Publish)`로 직접 실행할 수도 있습니다. 호출할 때마다 새 Task 인스턴스를 만들고 같은 hook 흐름을 거쳐 `run()`의 결과를 반환합니다.
 
 `Pool`, `ThreadPool`, `ProcessPool`의 `max`는 worker 수입니다. `None`이면 `os.cpu_count()`의 논리 CPU 개수를 사용하고, 개수를 확인할 수 없으면 1을 사용합니다. 기존 `max_workers` 인자는 `max`로 변경해야 합니다.
 
@@ -90,7 +92,7 @@ Properties(weekday=Weekday(0), month=Month(1, 3))
 
 범위는 양 끝을 포함하며 역순 범위는 허용하지 않습니다. 요일은 일요일이 `0` 또는 `7`, 월요일이 `1`이고, 월은 1월이 `1`입니다. 문자열 패턴도 그대로 사용할 수 있습니다.
 
-`ThreadPool` 대신 `ProcessPool`을 사용할 수 있습니다. ProcessPool의 Task 클래스와 hook은 import 및 pickle이 가능해야 하며 프로세스 시작 코드를 `if __name__ == "__main__":`로 보호해야 합니다. Task 반환값은 실행 환경의 Complete hook에 전달되며, Worker에는 완료 시각이나 오류만 전달됩니다. 이벤트 전송은 사용자 `run()`에서 직접 수행합니다.
+`ThreadPool` 대신 `ProcessPool`을 사용할 수 있습니다. ProcessPool의 Task 클래스와 hook은 import 및 pickle이 가능해야 하며 프로세스 시작 코드를 `if __name__ == "__main__":`로 보호해야 합니다. Worker 경로에서는 Task 반환값이 실행 환경의 Complete hook에 전달되고 Worker에는 완료 시각이나 오류만 전달되므로 반환값을 직렬화할 필요가 없습니다. 반면 `pool.submit(Task.execute, Publish)`로 직접 제출하면 반환값이 프로세스 간 전송되므로 pickle 가능해야 합니다. 이벤트 전송은 사용자 `run()`에서 직접 수행합니다.
 
 ## 실행
 
