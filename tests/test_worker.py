@@ -3,21 +3,76 @@ from concurrent.futures import (
 	Executor,
 	Future,
 )
+from contextlib import redirect_stdout
 from datetime import datetime
 from importlib import import_module
+from io import StringIO
+from os import environ
 from threading import Event
 from types import ModuleType
 from typing import Optional
 from unittest.mock import patch
 
 from BeatKeeper import (
+	PoolCleanup,
+	PoolSetup,
 	Properties,
+	ProcessPool,
 	Task,
+	TaskComplete,
+	TaskSetup,
+	ThreadPool,
 	Worker,
 )
+from BeatKeeper.Startup import LOGO
+from samples.sample import WeekdayTask
 
 
 worker_module: ModuleType = import_module("BeatKeeper.Worker")
+
+
+class Prepare(TaskSetup):
+	def __call__(self, task: Task) -> None:
+		return
+
+
+class Finish(TaskComplete):
+	def __call__(
+		self,
+		task: Task,
+		result: object,
+	) -> None:
+		return
+
+
+class PreparePool(PoolSetup):
+	def __call__(self) -> None:
+		return
+
+
+class CleanPool(PoolCleanup):
+	def __call__(self) -> None:
+		return
+
+
+class HookJob(
+	Task,
+	properties=Properties(),
+	setups=Prepare(),
+	completes=Finish(),
+):
+	def run(self) -> None:
+		return
+
+
+class TtyOutput(StringIO):
+	def isatty(self) -> bool:
+		return True
+
+
+class BrokenOutput(StringIO):
+	def write(self, text: str) -> int:
+		raise OSError("stdout failed")
 
 
 class First(
@@ -267,6 +322,67 @@ class BoundaryEvent(Event):
 
 
 class WorkerTests(unittest.TestCase):
+	def test_startup_lists_pool_tasks_schedules_and_hooks(self) -> None:
+		for pool_type in (
+			ThreadPool,
+			ProcessPool,
+		):
+			with self.subTest(pool=pool_type):
+				worker: Worker = Worker(pool_type(
+					max=3,
+					setups=PreparePool(),
+					cleanups=CleanPool(),
+				))
+				worker.register(HookJob)
+				worker.register(WeekdayTask)
+				worker.stop()
+				output: StringIO = StringIO()
+				with redirect_stdout(output):
+					worker.run()
+				text: str = output.getvalue()
+				self.assertTrue(text.startswith(LOGO + "\n\nStarting Worker\n"))
+				self.assertIn(f"Pool: {pool_type.__name__} (concurrency=3)", text)
+				self.assertIn("setups: PreparePool", text)
+				self.assertIn("cleanups: CleanPool", text)
+				self.assertIn("Tasks: 2 tasks", text)
+				self.assertIn("- HookJob", text)
+				self.assertIn("setups: Prepare", text)
+				self.assertIn("completes: Finish", text)
+				self.assertIn("- WeekdayTask", text)
+				self.assertIn("minute='0' hour='18' day='*' month='*' weekday='MON-FRI'", text)
+				self.assertNotIn("\033[", text)
+		return
+
+	def test_startup_supports_generic_executor_and_terminal_color(self) -> None:
+		for no_color in (
+			"",
+			"1",
+		):
+			with self.subTest(no_color=no_color):
+				executor: FakeExecutor = FakeExecutor()
+				worker: Worker = Worker(executor)
+				worker.stop()
+				output: TtyOutput = TtyOutput()
+				with patch.dict(environ, {"NO_COLOR": no_color}):
+					with redirect_stdout(output):
+						worker.run()
+				text: str = output.getvalue()
+				self.assertIn("Executor: FakeExecutor", text)
+				self.assertIn("Tasks: 0 tasks", text)
+				self.assertEqual(text.count("\033[38;5;"), 5 if not no_color else 0)
+				self.assertEqual("\033[1;38;5;51mStarting Worker\033[0m" in text, not no_color)
+				self.assertTrue(executor.closed)
+		return
+
+	def test_startup_failure_still_shuts_down_executor(self) -> None:
+		executor: FakeExecutor = FakeExecutor()
+		worker: Worker = Worker(executor)
+		with redirect_stdout(BrokenOutput()):
+			with self.assertRaisesRegex(OSError, "stdout failed"):
+				worker.run()
+		self.assertTrue(executor.closed)
+		return
+
 	def test_skip_overlap_stop_and_drain(self) -> None:
 		clock: Clock = Clock()
 		executor: FakeExecutor = FakeExecutor()

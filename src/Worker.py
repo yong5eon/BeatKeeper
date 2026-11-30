@@ -11,6 +11,7 @@ from threading import (
 from time import time
 from typing import Optional
 
+from .Startup import startup
 from .Task import (
 	Task,
 	execute_task,
@@ -71,6 +72,7 @@ class Worker:
 		last_minute: int = int(time() // 60)
 		failure: Optional[BaseException] = None
 		try:
+			startup(self)
 			while not self.stopped.is_set():
 				now: float = time()
 				minute: int = int(now // 60)

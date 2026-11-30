@@ -61,6 +61,8 @@ worker.run()
 
 `Pool`, `ThreadPool`, `ProcessPool`의 `max`는 worker 수입니다. `None`이면 `os.cpu_count()`의 논리 CPU 개수를 사용하고, 개수를 확인할 수 없으면 1을 사용합니다. 기존 `max_workers` 인자는 `max`로 변경해야 합니다.
 
+`Worker.run()`은 시작할 때 BeatKeeper 배너와 실행 Pool, 등록된 Task의 일정 및 hook을 출력합니다. 일반 `Executor`를 사용하면 실행기 이름을 표시합니다. 터미널에서는 배너에 색을 적용하며 `NO_COLOR` 환경 변수로 색을 끌 수 있습니다.
+
 `ThreadPool`과 `ProcessPool`도 `setups`와 `cleanups` callback을 받습니다. 각 callback은 Task마다가 아니라 각 worker 실행 환경에서 한 번 호출됩니다. 실행 환경 setup이 성공한 경우에만 cleanup을 실행하며, cleanup callback 하나가 실패해도 나머지 cleanup을 모두 시도합니다. Pool setup·cleanup 실패는 Future 또는 Pool 종료 시 호출자에게 전달됩니다.
 
 `Properties`는 `minute`(분), `hour`(시), `day`(월의 날짜), `month`(월), `weekday`(요일) 패턴을 각각 문자열로 받습니다. 생략된 필드는 `*`이며, 패턴은 Task 클래스가 정의될 때 검증됩니다. 기존 `day_of_month`와 `day_of_week`는 각각 `day`와 `weekday`로 변경해야 합니다. `stop()`은 종료를 요청하고 즉시 반환합니다. `run()`은 새 제출을 멈춘 뒤 이미 제출된 작업이 끝날 때까지 기다리고 실행기를 정리합니다. Worker를 별도 스레드에서 실행했다면 해당 스레드의 종료를 별도로 기다려야 합니다. 작업 실패는 제출을 중지하고 작업을 정리한 후 `run()`에서 전파됩니다. 같은 Worker에서 같은 Task는 동시에 실행되지 않으며 실행 중 발생은 건너뜁니다. 시작 분과 중단된 기간은 재생하지 않습니다.

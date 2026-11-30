@@ -138,9 +138,6 @@ def main() -> None:
 	worker.register(WeekdayTask)
 	worker.register(MonthlyTask)
 	worker.register(YearlyTask)
-	print("등록된 Task를 로컬 시각에 따라 다음 분부터 실행합니다.", flush=True)
-	print("매분 / 5분마다 / 매시간 정각 / 매일 09:30 / 평일 18:00", flush=True)
-	print("매월 1일 00:00 / 매년 1월 1일 00:00. Ctrl+C로 종료합니다.", flush=True)
 	try:
 		worker.run()
 	except KeyboardInterrupt:
