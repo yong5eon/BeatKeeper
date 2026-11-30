@@ -1,0 +1,10 @@
+base commit: 5ae8fd543ebde8690b1374e3fa11ce0d6d821847
+Python: Python 3.15.2
+
+Changed product and test files:
+src/Executor.py
+tests/test_pools.py
+
+Tested files SHA-256:
+a2758b22bb585d18b6e6584a57942bf1ddfbacc74cfa708d1bba0c2860802a7a  src/Executor.py
+a123323da630e9d32c4b103c1683a39f42978aeaea34cd7d9fedfea9cacd92be  tests/test_pools.py
