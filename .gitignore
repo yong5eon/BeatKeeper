@@ -50,4 +50,5 @@ env/
 .github/copilot-instructions.md
 
 # Repository Specific Files
-# tasks/
+tasks/
+stacks/
