@@ -104,4 +104,6 @@ python samples\sample.py
 python -m unittest discover -s tests -v
 ```
 
+패키지 버전은 Git 이력과 버전 태그에서 계산합니다. GitHub Actions는 pull request와 `master` push에서 설치·테스트와 배포 산출물을 검증합니다. `master`의 자동 배포에는 기존 버전 태그, 릴리스 노트와 `pypi` 환경의 `PYPI_API_TOKEN`이 필요하며, 버전 태그가 없으면 배포를 건너뜁니다.
+
 샘플은 매분, 5분마다, 매시간 정각, 매일 오전 9시 30분, 평일 오후 6시, 매월 1일 자정, 매년 1월 1일 자정에 실행하는 Task를 함께 등록합니다. 생략한 `Properties` 필드는 모든 값(`*`)을 뜻하며 각 Task의 설명에서 패턴을 확인할 수 있습니다. 시스템 로컬 시각의 다음 분부터 해당하는 작업을 출력하고 Ctrl+C로 종료합니다. 외부 서비스는 변경하지 않습니다.
