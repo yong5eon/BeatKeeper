@@ -1,0 +1,42 @@
+작업 실행
+작업 결과: 완료
+[5분마다] 상태 확인
+[매시간 정각] 통계 수집
+[매일 09:30] 일일 보고
+[평일 18:00] 업무 마감
+[매월 1일 00:00] 월간 집계
+[매년 1월 1일 00:00] 연간 집계
+####   #####   ###   #####  #   #  #####  #####  ####   #####  ####
+#   #  #      #   #    #    #  #   #      #      #   #  #      #   #
+####   ####   #####    #    ###    ####   ####   ####   ####   ####
+#   #  #      #   #    #    #  #   #      #      #      #      #  #
+####   #####  #   #    #    #   #  #####  #####  #      #####  #   #
+
+Keep your tasks in rhythm.
+
+Starting Worker
+  PID: 12640
+  Executor: CapturingExecutor
+  Tasks: 1 tasks
+    - PoolJob
+      minute='*' hour='*' day='*' month='*' weekday='*'
+      setups: -
+      completes: -
+
+####   #####   ###   #####  #   #  #####  #####  ####   #####  ####
+#   #  #      #   #    #    #  #   #      #      #   #  #      #   #
+####   ####   #####    #    ###    ####   ####   ####   ####   ####
+#   #  #      #   #    #    #  #   #      #      #      #      #  #
+####   #####  #   #    #    #   #  #####  #####  #      #####  #   #
+
+Keep your tasks in rhythm.
+
+Starting Worker
+  PID: 12640
+  Executor: CapturingExecutor
+  Tasks: 1 tasks
+    - PoolJob
+      minute='*' hour='*' day='*' month='*' weekday='*'
+      setups: -
+      completes: -
+

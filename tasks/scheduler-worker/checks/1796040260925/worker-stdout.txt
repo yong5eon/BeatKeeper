@@ -1,0 +1,148 @@
+####   #####   ###   #####  #   #  #####  #####  ####   #####  ####
+#   #  #      #   #    #    #  #   #      #      #   #  #      #   #
+####   ####   #####    #    ###    ####   ####   ####   ####   ####
+#   #  #      #   #    #    #  #   #      #      #      #      #  #
+####   #####  #   #    #    #   #  #####  #####  #      #####  #   #
+
+Keep your tasks in rhythm.
+
+Starting Worker
+  PID: 21560
+  Executor: FakeExecutor
+  Tasks: 1 tasks
+    - First
+      minute='*' hour='*' day='*' month='*' weekday='*'
+      setups: -
+      completes: -
+
+####   #####   ###   #####  #   #  #####  #####  ####   #####  ####
+#   #  #      #   #    #    #  #   #      #      #   #  #      #   #
+####   ####   #####    #    ###    ####   ####   ####   ####   ####
+#   #  #      #   #    #    #  #   #      #      #      #      #  #
+####   #####  #   #    #    #   #  #####  #####  #      #####  #   #
+
+Keep your tasks in rhythm.
+
+Starting Worker
+  PID: 21560
+  Executor: FakeExecutor
+  Tasks: 2 tasks
+    - First
+      minute='*' hour='*' day='*' month='*' weekday='*'
+      setups: -
+      completes: -
+    - Second
+      minute='*' hour='*' day='*' month='*' weekday='*'
+      setups: -
+      completes: -
+
+####   #####   ###   #####  #   #  #####  #####  ####   #####  ####
+#   #  #      #   #    #    #  #   #      #      #   #  #      #   #
+####   ####   #####    #    ###    ####   ####   ####   ####   ####
+#   #  #      #   #    #    #  #   #      #      #      #      #  #
+####   #####  #   #    #    #   #  #####  #####  #      #####  #   #
+
+Keep your tasks in rhythm.
+
+Starting Worker
+  PID: 21560
+  Executor: FakeExecutor
+  Tasks: 1 tasks
+    - FoldJob
+      minute='30' hour='1' day='*' month='*' weekday='*'
+      setups: -
+      completes: -
+
+####   #####   ###   #####  #   #  #####  #####  ####   #####  ####
+#   #  #      #   #    #    #  #   #      #      #   #  #      #   #
+####   ####   #####    #    ###    ####   ####   ####   ####   ####
+#   #  #      #   #    #    #  #   #      #      #      #      #  #
+####   #####  #   #    #    #   #  #####  #####  #      #####  #   #
+
+Keep your tasks in rhythm.
+
+Starting Worker
+  PID: 21560
+  Executor: FakeExecutor
+  Tasks: 1 tasks
+    - FoldJob
+      minute='30' hour='1' day='*' month='*' weekday='*'
+      setups: -
+      completes: -
+
+####   #####   ###   #####  #   #  #####  #####  ####   #####  ####
+#   #  #      #   #    #    #  #   #      #      #   #  #      #   #
+####   ####   #####    #    ###    ####   ####   ####   ####   ####
+#   #  #      #   #    #    #  #   #      #      #      #      #  #
+####   #####  #   #    #    #   #  #####  #####  #      #####  #   #
+
+Keep your tasks in rhythm.
+
+Starting Worker
+  PID: 21560
+  Executor: FakeExecutor
+  Tasks: 2 tasks
+    - GapJob
+      minute='30' hour='2' day='*' month='*' weekday='*'
+      setups: -
+      completes: -
+    - AfterGapJob
+      minute='0' hour='3' day='*' month='*' weekday='*'
+      setups: -
+      completes: -
+
+####   #####   ###   #####  #   #  #####  #####  ####   #####  ####
+#   #  #      #   #    #    #  #   #      #      #   #  #      #   #
+####   ####   #####    #    ###    ####   ####   ####   ####   ####
+#   #  #      #   #    #    #  #   #      #      #      #      #  #
+####   #####  #   #    #    #   #  #####  #####  #      #####  #   #
+
+Keep your tasks in rhythm.
+
+Starting Worker
+  PID: 21560
+  Executor: FakeExecutor
+  Tasks: 1 tasks
+    - First
+      minute='*' hour='*' day='*' month='*' weekday='*'
+      setups: -
+      completes: -
+
+####   #####   ###   #####  #   #  #####  #####  ####   #####  ####
+#   #  #      #   #    #    #  #   #      #      #   #  #      #   #
+####   ####   #####    #    ###    ####   ####   ####   ####   ####
+#   #  #      #   #    #    #  #   #      #      #      #      #  #
+####   #####  #   #    #    #   #  #####  #####  #      #####  #   #
+
+Keep your tasks in rhythm.
+
+Starting Worker
+  PID: 21560
+  Executor: FakeExecutor
+  Tasks: 2 tasks
+    - First
+      minute='*' hour='*' day='*' month='*' weekday='*'
+      setups: -
+      completes: -
+    - Second
+      minute='*' hour='*' day='*' month='*' weekday='*'
+      setups: -
+      completes: -
+
+####   #####   ###   #####  #   #  #####  #####  ####   #####  ####
+#   #  #      #   #    #    #  #   #      #      #   #  #      #   #
+####   ####   #####    #    ###    ####   ####   ####   ####   ####
+#   #  #      #   #    #    #  #   #      #      #      #      #  #
+####   #####  #   #    #    #   #  #####  #####  #      #####  #   #
+
+Keep your tasks in rhythm.
+
+Starting Worker
+  PID: 21560
+  Executor: DeferredExecutor
+  Tasks: 1 tasks
+    - First
+      minute='*' hour='*' day='*' month='*' weekday='*'
+      setups: -
+      completes: -
+

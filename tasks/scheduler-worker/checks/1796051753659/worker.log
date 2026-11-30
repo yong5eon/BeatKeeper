@@ -1,0 +1,210 @@
+python -B -m unittest discover -s tests -p test_worker.py -v -k startup -k overlap -k failure_stops -k stop_waits -k fold -k gap -k completion_after -k missed_minutes
+test_completion_after_boundary_skips_occurrence (test_worker.WorkerTests.test_completion_after_boundary_skips_occurrence) ... 
+▄▄▄▄▄▄▄                     ▄▄▄   ▄▄▄
+███▀▀███▄              ██   ███ ▄███▀
+███▄▄███▀ ▄█▀█▄  ▀▀█▄ ▀██▀▀ ███████   ▄█▀█▄ ▄█▀█▄ ████▄ ▄█▀█▄ ████▄
+███  ███▄ ██▄█▀ ▄█▀██  ██   ███▀███▄  ██▄█▀ ██▄█▀ ██ ██ ██▄█▀ ██ ▀▀
+████████▀ ▀█▄▄▄ ▀█▄██  ██   ███  ▀███ ▀█▄▄▄ ▀█▄▄▄ ████▀ ▀█▄▄▄ ██
+                                                  ██
+                                                  ▀▀
+
+"Keep your tasks in rhythm."
+
+
+Starting Worker
+  PID: 82965
+  Executor: FakeExecutor
+  Tasks: 1 tasks
+    - First
+      minute='*' hour='*' day='*' month='*' weekday='*'
+      setups: -
+      completes: -
+      errors: -
+
+ok
+test_failure_stops_and_drains (test_worker.WorkerTests.test_failure_stops_and_drains) ... 
+▄▄▄▄▄▄▄                     ▄▄▄   ▄▄▄
+███▀▀███▄              ██   ███ ▄███▀
+███▄▄███▀ ▄█▀█▄  ▀▀█▄ ▀██▀▀ ███████   ▄█▀█▄ ▄█▀█▄ ████▄ ▄█▀█▄ ████▄
+███  ███▄ ██▄█▀ ▄█▀██  ██   ███▀███▄  ██▄█▀ ██▄█▀ ██ ██ ██▄█▀ ██ ▀▀
+████████▀ ▀█▄▄▄ ▀█▄██  ██   ███  ▀███ ▀█▄▄▄ ▀█▄▄▄ ████▀ ▀█▄▄▄ ██
+                                                  ██
+                                                  ▀▀
+
+"Keep your tasks in rhythm."
+
+
+Starting Worker
+  PID: 82965
+  Executor: FakeExecutor
+  Tasks: 2 tasks
+    - First
+      minute='*' hour='*' day='*' month='*' weekday='*'
+      setups: -
+      completes: -
+      errors: -
+    - Second
+      minute='*' hour='*' day='*' month='*' weekday='*'
+      setups: -
+      completes: -
+      errors: -
+
+ok
+test_fold_runs_twice (test_worker.WorkerTests.test_fold_runs_twice) ... 
+▄▄▄▄▄▄▄                     ▄▄▄   ▄▄▄
+███▀▀███▄              ██   ███ ▄███▀
+███▄▄███▀ ▄█▀█▄  ▀▀█▄ ▀██▀▀ ███████   ▄█▀█▄ ▄█▀█▄ ████▄ ▄█▀█▄ ████▄
+███  ███▄ ██▄█▀ ▄█▀██  ██   ███▀███▄  ██▄█▀ ██▄█▀ ██ ██ ██▄█▀ ██ ▀▀
+████████▀ ▀█▄▄▄ ▀█▄██  ██   ███  ▀███ ▀█▄▄▄ ▀█▄▄▄ ████▀ ▀█▄▄▄ ██
+                                                  ██
+                                                  ▀▀
+
+"Keep your tasks in rhythm."
+
+
+Starting Worker
+  PID: 82965
+  Executor: FakeExecutor
+  Tasks: 1 tasks
+    - FoldJob
+      minute='30' hour='1' day='*' month='*' weekday='*'
+      setups: -
+      completes: -
+      errors: -
+
+ok
+test_fold_skips_second_occurrence_while_busy (test_worker.WorkerTests.test_fold_skips_second_occurrence_while_busy) ... 
+▄▄▄▄▄▄▄                     ▄▄▄   ▄▄▄
+███▀▀███▄              ██   ███ ▄███▀
+███▄▄███▀ ▄█▀█▄  ▀▀█▄ ▀██▀▀ ███████   ▄█▀█▄ ▄█▀█▄ ████▄ ▄█▀█▄ ████▄
+███  ███▄ ██▄█▀ ▄█▀██  ██   ███▀███▄  ██▄█▀ ██▄█▀ ██ ██ ██▄█▀ ██ ▀▀
+████████▀ ▀█▄▄▄ ▀█▄██  ██   ███  ▀███ ▀█▄▄▄ ▀█▄▄▄ ████▀ ▀█▄▄▄ ██
+                                                  ██
+                                                  ▀▀
+
+"Keep your tasks in rhythm."
+
+
+Starting Worker
+  PID: 82965
+  Executor: FakeExecutor
+  Tasks: 1 tasks
+    - FoldJob
+      minute='30' hour='1' day='*' month='*' weekday='*'
+      setups: -
+      completes: -
+      errors: -
+
+ok
+test_gap_does_not_run_missing_wall_time (test_worker.WorkerTests.test_gap_does_not_run_missing_wall_time) ... 
+▄▄▄▄▄▄▄                     ▄▄▄   ▄▄▄
+███▀▀███▄              ██   ███ ▄███▀
+███▄▄███▀ ▄█▀█▄  ▀▀█▄ ▀██▀▀ ███████   ▄█▀█▄ ▄█▀█▄ ████▄ ▄█▀█▄ ████▄
+███  ███▄ ██▄█▀ ▄█▀██  ██   ███▀███▄  ██▄█▀ ██▄█▀ ██ ██ ██▄█▀ ██ ▀▀
+████████▀ ▀█▄▄▄ ▀█▄██  ██   ███  ▀███ ▀█▄▄▄ ▀█▄▄▄ ████▀ ▀█▄▄▄ ██
+                                                  ██
+                                                  ▀▀
+
+"Keep your tasks in rhythm."
+
+
+Starting Worker
+  PID: 82965
+  Executor: FakeExecutor
+  Tasks: 2 tasks
+    - GapJob
+      minute='30' hour='2' day='*' month='*' weekday='*'
+      setups: -
+      completes: -
+      errors: -
+    - AfterGapJob
+      minute='0' hour='3' day='*' month='*' weekday='*'
+      setups: -
+      completes: -
+      errors: -
+
+ok
+test_missed_minutes_are_not_replayed (test_worker.WorkerTests.test_missed_minutes_are_not_replayed) ... 
+▄▄▄▄▄▄▄                     ▄▄▄   ▄▄▄
+███▀▀███▄              ██   ███ ▄███▀
+███▄▄███▀ ▄█▀█▄  ▀▀█▄ ▀██▀▀ ███████   ▄█▀█▄ ▄█▀█▄ ████▄ ▄█▀█▄ ████▄
+███  ███▄ ██▄█▀ ▄█▀██  ██   ███▀███▄  ██▄█▀ ██▄█▀ ██ ██ ██▄█▀ ██ ▀▀
+████████▀ ▀█▄▄▄ ▀█▄██  ██   ███  ▀███ ▀█▄▄▄ ▀█▄▄▄ ████▀ ▀█▄▄▄ ██
+                                                  ██
+                                                  ▀▀
+
+"Keep your tasks in rhythm."
+
+
+Starting Worker
+  PID: 82965
+  Executor: FakeExecutor
+  Tasks: 1 tasks
+    - First
+      minute='*' hour='*' day='*' month='*' weekday='*'
+      setups: -
+      completes: -
+      errors: -
+
+ok
+test_skip_overlap_stop_and_drain (test_worker.WorkerTests.test_skip_overlap_stop_and_drain) ... 
+▄▄▄▄▄▄▄                     ▄▄▄   ▄▄▄
+███▀▀███▄              ██   ███ ▄███▀
+███▄▄███▀ ▄█▀█▄  ▀▀█▄ ▀██▀▀ ███████   ▄█▀█▄ ▄█▀█▄ ████▄ ▄█▀█▄ ████▄
+███  ███▄ ██▄█▀ ▄█▀██  ██   ███▀███▄  ██▄█▀ ██▄█▀ ██ ██ ██▄█▀ ██ ▀▀
+████████▀ ▀█▄▄▄ ▀█▄██  ██   ███  ▀███ ▀█▄▄▄ ▀█▄▄▄ ████▀ ▀█▄▄▄ ██
+                                                  ██
+                                                  ▀▀
+
+"Keep your tasks in rhythm."
+
+
+Starting Worker
+  PID: 82965
+  Executor: FakeExecutor
+  Tasks: 2 tasks
+    - First
+      minute='*' hour='*' day='*' month='*' weekday='*'
+      setups: -
+      completes: -
+      errors: -
+    - Second
+      minute='*' hour='*' day='*' month='*' weekday='*'
+      setups: -
+      completes: -
+      errors: -
+
+ok
+test_startup_failure_still_shuts_down_executor (test_worker.WorkerTests.test_startup_failure_still_shuts_down_executor) ... ok
+test_startup_lists_pool_tasks_schedules_and_hooks (test_worker.WorkerTests.test_startup_lists_pool_tasks_schedules_and_hooks) ... ok
+test_startup_supports_generic_executor_and_terminal_color (test_worker.WorkerTests.test_startup_supports_generic_executor_and_terminal_color) ... ok
+test_stop_waits_for_submitted_run (test_worker.WorkerTests.test_stop_waits_for_submitted_run) ... 
+▄▄▄▄▄▄▄                     ▄▄▄   ▄▄▄
+███▀▀███▄              ██   ███ ▄███▀
+███▄▄███▀ ▄█▀█▄  ▀▀█▄ ▀██▀▀ ███████   ▄█▀█▄ ▄█▀█▄ ████▄ ▄█▀█▄ ████▄
+███  ███▄ ██▄█▀ ▄█▀██  ██   ███▀███▄  ██▄█▀ ██▄█▀ ██ ██ ██▄█▀ ██ ▀▀
+████████▀ ▀█▄▄▄ ▀█▄██  ██   ███  ▀███ ▀█▄▄▄ ▀█▄▄▄ ████▀ ▀█▄▄▄ ██
+                                                  ██
+                                                  ▀▀
+
+"Keep your tasks in rhythm."
+
+
+Starting Worker
+  PID: 82965
+  Executor: DeferredExecutor
+  Tasks: 1 tasks
+    - First
+      minute='*' hour='*' day='*' month='*' weekday='*'
+      setups: -
+      completes: -
+      errors: -
+
+ok
+
+----------------------------------------------------------------------
+Ran 11 tests in 0.001s
+
+OK
+
+Exit code: 0

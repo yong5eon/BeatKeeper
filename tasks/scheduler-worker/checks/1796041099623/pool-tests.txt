@@ -1,0 +1,605 @@
+﻿test_callback_can_wait_for_another_task (test_pools.PoolTests.test_callback_can_wait_for_another_task) ... 
+  test_callback_can_wait_for_another_task (test_pools.PoolTests.test_callback_can_wait_for_another_task) (pool=<class 'BeatKeeper.Pool.ThreadPool'>) ... ERROR
+  test_callback_can_wait_for_another_task (test_pools.PoolTests.test_callback_can_wait_for_another_task) (pool=<class 'BeatKeeper.Pool.ProcessPool'>) ... ERROR
+test_cancel_waiting_future_and_continue (test_pools.PoolTests.test_cancel_waiting_future_and_continue) ... 
+  test_cancel_waiting_future_and_continue (test_pools.PoolTests.test_cancel_waiting_future_and_continue) (pool=<class 'BeatKeeper.Pool.ThreadPool'>) ... ERROR
+  test_cancel_waiting_future_and_continue (test_pools.PoolTests.test_cancel_waiting_future_and_continue) (pool=<class 'BeatKeeper.Pool.ProcessPool'>) ... ERROR
+test_cancellation_callback_can_wait_for_shutdown (test_pools.PoolTests.test_cancellation_callback_can_wait_for_shutdown) ... exception calling callback for <Future at 0x229334324e0 state=cancelled>
+Traceback (most recent call last):
+  File "[개인 경로]\.pyenv\pyenv-win\versions\3.14.5\Lib\concurrent\futures\_base.py", line 334, in _invoke_callbacks
+    callback(self)
+    ~~~~~~~~^^^^^^
+  File "tests\test_pools.py", line 461, in callback
+    pool.shutdown(wait=True)
+    ~~~~~~~~~~~~~^^^^^^^^^^^
+  File "src\Executor.py", line 516, in shutdown
+    wait(settling)
+    ~~~~^^^^^^^^^^
+TypeError: 'bool' object is not callable
+
+  test_cancellation_callback_can_wait_for_shutdown (test_pools.PoolTests.test_cancellation_callback_can_wait_for_shutdown) (pool=<class 'BeatKeeper.Pool.ThreadPool'>) ... ERROR
+exception calling callback for <Future at 0x22933461010 state=cancelled>
+Traceback (most recent call last):
+  File "[개인 경로]\.pyenv\pyenv-win\versions\3.14.5\Lib\concurrent\futures\_base.py", line 334, in _invoke_callbacks
+    callback(self)
+    ~~~~~~~~^^^^^^
+  File "tests\test_pools.py", line 461, in callback
+    pool.shutdown(wait=True)
+    ~~~~~~~~~~~~~^^^^^^^^^^^
+  File "src\Executor.py", line 516, in shutdown
+    wait(settling)
+    ~~~~^^^^^^^^^^
+TypeError: 'bool' object is not callable
+  test_cancellation_callback_can_wait_for_shutdown (test_pools.PoolTests.test_cancellation_callback_can_wait_for_shutdown) (pool=<class 'BeatKeeper.Pool.ProcessPool'>) ... ERROR
+test_concurrent_shutdown_waits_for_reserved_cancellation (test_pools.PoolTests.test_concurrent_shutdown_waits_for_reserved_cancellation) ... Exception in thread Thread-17 (shutdown_second):
+Traceback (most recent call last):
+  File "[개인 경로]\.pyenv\pyenv-win\versions\3.14.5\Lib\threading.py", line 1082, in _bootstrap_inner
+    self._context.run(self.run)
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^
+  File "[개인 경로]\.pyenv\pyenv-win\versions\3.14.5\Lib\threading.py", line 1024, in run
+    self._target(*self._args, **self._kwargs)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "tests\test_pools.py", line 413, in shutdown_second
+    pool.shutdown(wait=True)
+    ~~~~~~~~~~~~~^^^^^^^^^^^
+  File "src\Executor.py", line 516, in shutdown
+    wait(settling)
+    ~~~~^^^^^^^^^^
+TypeError: 'bool' object is not callable
+
+  test_concurrent_shutdown_waits_for_reserved_cancellation (test_pools.PoolTests.test_concurrent_shutdown_waits_for_reserved_cancellation) (pool=<class 'BeatKeeper.Pool.ThreadPool'>) ... ERROR
+Exception in thread Thread-21 (shutdown_second):
+Traceback (most recent call last):
+  File "[개인 경로]\.pyenv\pyenv-win\versions\3.14.5\Lib\threading.py", line 1082, in _bootstrap_inner
+    self._context.run(self.run)
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^
+  File "[개인 경로]\.pyenv\pyenv-win\versions\3.14.5\Lib\threading.py", line 1024, in run
+    self._target(*self._args, **self._kwargs)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "tests\test_pools.py", line 413, in shutdown_second
+    pool.shutdown(wait=True)
+    ~~~~~~~~~~~~~^^^^^^^^^^^
+  File "src\Executor.py", line 516, in shutdown
+    wait(settling)
+    ~~~~^^^^^^^^^^
+TypeError: 'bool' object is not callable
+  test_concurrent_shutdown_waits_for_reserved_cancellation (test_pools.PoolTests.test_concurrent_shutdown_waits_for_reserved_cancellation) (pool=<class 'BeatKeeper.Pool.ProcessPool'>) ... ERROR
+test_pool_cleanup_failure_runs_remaining_cleanups (test_pools.PoolTests.test_pool_cleanup_failure_runs_remaining_cleanups) ... 
+  test_pool_cleanup_failure_runs_remaining_cleanups (test_pools.PoolTests.test_pool_cleanup_failure_runs_remaining_cleanups) (pool=<class 'BeatKeeper.Pool.ThreadPool'>) ... ERROR
+  test_pool_cleanup_failure_runs_remaining_cleanups (test_pools.PoolTests.test_pool_cleanup_failure_runs_remaining_cleanups) (pool=<class 'BeatKeeper.Pool.ProcessPool'>) ... ERROR
+test_pool_hooks_run_once_and_cleanup_after_task_failure (test_pools.PoolTests.test_pool_hooks_run_once_and_cleanup_after_task_failure) ... 
+  test_pool_hooks_run_once_and_cleanup_after_task_failure (test_pools.PoolTests.test_pool_hooks_run_once_and_cleanup_after_task_failure) (pool=<class 'BeatKeeper.Pool.ThreadPool'>) ... ERROR
+  test_pool_hooks_run_once_and_cleanup_after_task_failure (test_pools.PoolTests.test_pool_hooks_run_once_and_cleanup_after_task_failure) (pool=<class 'BeatKeeper.Pool.ProcessPool'>) ... ERROR
+test_pool_max_and_cpu_default (test_pools.PoolTests.test_pool_max_and_cpu_default) ... ok
+test_pool_setup_failure_skips_cleanup_and_fails_shutdown (test_pools.PoolTests.test_pool_setup_failure_skips_cleanup_and_fails_shutdown) ... 
+  test_pool_setup_failure_skips_cleanup_and_fails_shutdown (test_pools.PoolTests.test_pool_setup_failure_skips_cleanup_and_fails_shutdown) (pool=<class 'BeatKeeper.Pool.ThreadPool'>) ... ERROR
+  test_pool_setup_failure_skips_cleanup_and_fails_shutdown (test_pools.PoolTests.test_pool_setup_failure_skips_cleanup_and_fails_shutdown) (pool=<class 'BeatKeeper.Pool.ProcessPool'>) ... ERROR
+test_process_worker_exit_preserves_other_running_task (test_pools.PoolTests.test_process_worker_exit_preserves_other_running_task) ... ERROR
+test_sample_run_is_process_pool_compatible (test_pools.PoolTests.test_sample_run_is_process_pool_compatible) ... ERROR
+test_sample_schedules_and_registration (test_pools.PoolTests.test_sample_schedules_and_registration) ... ok
+test_setup_failure_finishes_all_pending_futures (test_pools.PoolTests.test_setup_failure_finishes_all_pending_futures) ... 
+  test_setup_failure_finishes_all_pending_futures (test_pools.PoolTests.test_setup_failure_finishes_all_pending_futures) (pool=<class 'BeatKeeper.Pool.ThreadPool'>) ... ERROR
+  test_setup_failure_finishes_all_pending_futures (test_pools.PoolTests.test_setup_failure_finishes_all_pending_futures) (pool=<class 'BeatKeeper.Pool.ProcessPool'>) ... ERROR
+test_setup_failure_preserves_other_running_task (test_pools.PoolTests.test_setup_failure_preserves_other_running_task) ... 
+  test_setup_failure_preserves_other_running_task (test_pools.PoolTests.test_setup_failure_preserves_other_running_task) (pool=<class 'BeatKeeper.Pool.ThreadPool'>) ... ERROR
+  test_setup_failure_preserves_other_running_task (test_pools.PoolTests.test_setup_failure_preserves_other_running_task) (pool=<class 'BeatKeeper.Pool.ProcessPool'>) ... ERROR
+test_shutdown_can_cancel_after_nonwaiting_shutdown (test_pools.PoolTests.test_shutdown_can_cancel_after_nonwaiting_shutdown) ... 
+  test_shutdown_can_cancel_after_nonwaiting_shutdown (test_pools.PoolTests.test_shutdown_can_cancel_after_nonwaiting_shutdown) (pool=<class 'BeatKeeper.Pool.ThreadPool'>) ... ERROR
+  test_shutdown_can_cancel_after_nonwaiting_shutdown (test_pools.PoolTests.test_shutdown_can_cancel_after_nonwaiting_shutdown) (pool=<class 'BeatKeeper.Pool.ProcessPool'>) ... ERROR
+test_shutdown_cancels_pending_but_finishes_running (test_pools.PoolTests.test_shutdown_cancels_pending_but_finishes_running) ... 
+  test_shutdown_cancels_pending_but_finishes_running (test_pools.PoolTests.test_shutdown_cancels_pending_but_finishes_running) (pool=<class 'BeatKeeper.Pool.ThreadPool'>) ... ERROR
+  test_shutdown_cancels_pending_but_finishes_running (test_pools.PoolTests.test_shutdown_cancels_pending_but_finishes_running) (pool=<class 'BeatKeeper.Pool.ProcessPool'>) ... ERROR
+test_shutdown_without_cancellation_finishes_pending (test_pools.PoolTests.test_shutdown_without_cancellation_finishes_pending) ... 
+  test_shutdown_without_cancellation_finishes_pending (test_pools.PoolTests.test_shutdown_without_cancellation_finishes_pending) (pool=<class 'BeatKeeper.Pool.ThreadPool'>) ... ERROR
+  test_shutdown_without_cancellation_finishes_pending (test_pools.PoolTests.test_shutdown_without_cancellation_finishes_pending) (pool=<class 'BeatKeeper.Pool.ProcessPool'>) ... ERROR
+test_task_hooks_run_in_thread_and_process_pools (test_pools.PoolTests.test_task_hooks_run_in_thread_and_process_pools) ... 
+  test_task_hooks_run_in_thread_and_process_pools (test_pools.PoolTests.test_task_hooks_run_in_thread_and_process_pools) (pool=<class 'BeatKeeper.Pool.ThreadPool'>) ... ERROR
+  test_task_hooks_run_in_thread_and_process_pools (test_pools.PoolTests.test_task_hooks_run_in_thread_and_process_pools) (pool=<class 'BeatKeeper.Pool.ProcessPool'>) ... ERROR
+test_thread_and_process_pools (test_pools.PoolTests.test_thread_and_process_pools) ... 
+  test_thread_and_process_pools (test_pools.PoolTests.test_thread_and_process_pools) (pool=<class 'BeatKeeper.Pool.ThreadPool'>) ... ERROR
+  test_thread_and_process_pools (test_pools.PoolTests.test_thread_and_process_pools) (pool=<class 'BeatKeeper.Pool.ProcessPool'>) ... ERROR
+test_two_workers_claim_only_two_tasks (test_pools.PoolTests.test_two_workers_claim_only_two_tasks) ... 
+  test_two_workers_claim_only_two_tasks (test_pools.PoolTests.test_two_workers_claim_only_two_tasks) (pool=<class 'BeatKeeper.Pool.ThreadPool'>) ... ERROR
+  test_two_workers_claim_only_two_tasks (test_pools.PoolTests.test_two_workers_claim_only_two_tasks) (pool=<class 'BeatKeeper.Pool.ProcessPool'>) ... ERROR
+test_unused_pool_does_not_run_lifecycle_hooks (test_pools.PoolTests.test_unused_pool_does_not_run_lifecycle_hooks) ... ok
+test_worker_uses_and_shuts_down_both_pools (test_pools.PoolTests.test_worker_uses_and_shuts_down_both_pools) ... 
+  test_worker_uses_and_shuts_down_both_pools (test_pools.PoolTests.test_worker_uses_and_shuts_down_both_pools) (pool=<class 'BeatKeeper.Pool.ThreadPool'>) ... ERROR
+  test_worker_uses_and_shuts_down_both_pools (test_pools.PoolTests.test_worker_uses_and_shuts_down_both_pools) (pool=<class 'BeatKeeper.Pool.ProcessPool'>) ... ERROR
+
+======================================================================
+ERROR: test_callback_can_wait_for_another_task (test_pools.PoolTests.test_callback_can_wait_for_another_task) (pool=<class 'BeatKeeper.Pool.ThreadPool'>)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_pools.py", line 312, in test_callback_can_wait_for_another_task
+    pool.shutdown()
+    ~~~~~~~~~~~~~^^
+  File "src\Executor.py", line 516, in shutdown
+    wait(settling)
+    ~~~~^^^^^^^^^^
+TypeError: 'bool' object is not callable
+
+======================================================================
+ERROR: test_callback_can_wait_for_another_task (test_pools.PoolTests.test_callback_can_wait_for_another_task) (pool=<class 'BeatKeeper.Pool.ProcessPool'>)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_pools.py", line 312, in test_callback_can_wait_for_another_task
+    pool.shutdown()
+    ~~~~~~~~~~~~~^^
+  File "src\Executor.py", line 516, in shutdown
+    wait(settling)
+    ~~~~^^^^^^^^^^
+TypeError: 'bool' object is not callable
+
+======================================================================
+ERROR: test_cancel_waiting_future_and_continue (test_pools.PoolTests.test_cancel_waiting_future_and_continue) (pool=<class 'BeatKeeper.Pool.ThreadPool'>)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_pools.py", line 519, in test_cancel_waiting_future_and_continue
+    pool.shutdown()
+    ~~~~~~~~~~~~~^^
+  File "src\Executor.py", line 516, in shutdown
+    wait(settling)
+    ~~~~^^^^^^^^^^
+TypeError: 'bool' object is not callable
+
+======================================================================
+ERROR: test_cancel_waiting_future_and_continue (test_pools.PoolTests.test_cancel_waiting_future_and_continue) (pool=<class 'BeatKeeper.Pool.ProcessPool'>)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_pools.py", line 519, in test_cancel_waiting_future_and_continue
+    pool.shutdown()
+    ~~~~~~~~~~~~~^^
+  File "src\Executor.py", line 516, in shutdown
+    wait(settling)
+    ~~~~^^^^^^^^^^
+TypeError: 'bool' object is not callable
+
+======================================================================
+ERROR: test_cancellation_callback_can_wait_for_shutdown (test_pools.PoolTests.test_cancellation_callback_can_wait_for_shutdown) (pool=<class 'BeatKeeper.Pool.ThreadPool'>)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_pools.py", line 481, in test_cancellation_callback_can_wait_for_shutdown
+    self.assertTrue(callback_done.wait(30))
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "tests\test_pools.py", line 486, in test_cancellation_callback_can_wait_for_shutdown
+    pool.shutdown()
+    ~~~~~~~~~~~~~^^
+  File "src\Executor.py", line 516, in shutdown
+    wait(settling)
+    ~~~~^^^^^^^^^^
+TypeError: 'bool' object is not callable
+
+======================================================================
+ERROR: test_cancellation_callback_can_wait_for_shutdown (test_pools.PoolTests.test_cancellation_callback_can_wait_for_shutdown) (pool=<class 'BeatKeeper.Pool.ProcessPool'>)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_pools.py", line 481, in test_cancellation_callback_can_wait_for_shutdown
+    self.assertTrue(callback_done.wait(30))
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "tests\test_pools.py", line 486, in test_cancellation_callback_can_wait_for_shutdown
+    pool.shutdown()
+    ~~~~~~~~~~~~~^^
+  File "src\Executor.py", line 516, in shutdown
+    wait(settling)
+    ~~~~^^^^^^^^^^
+TypeError: 'bool' object is not callable
+
+======================================================================
+ERROR: test_concurrent_shutdown_waits_for_reserved_cancellation (test_pools.PoolTests.test_concurrent_shutdown_waits_for_reserved_cancellation) (pool=<class 'BeatKeeper.Pool.ThreadPool'>)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_pools.py", line 433, in test_concurrent_shutdown_waits_for_reserved_cancellation
+    self.assertTrue(second_done.wait(30))
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "tests\test_pools.py", line 442, in test_concurrent_shutdown_waits_for_reserved_cancellation
+    pool.shutdown()
+    ~~~~~~~~~~~~~^^
+  File "src\Executor.py", line 516, in shutdown
+    wait(settling)
+    ~~~~^^^^^^^^^^
+TypeError: 'bool' object is not callable
+
+======================================================================
+ERROR: test_concurrent_shutdown_waits_for_reserved_cancellation (test_pools.PoolTests.test_concurrent_shutdown_waits_for_reserved_cancellation) (pool=<class 'BeatKeeper.Pool.ProcessPool'>)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_pools.py", line 433, in test_concurrent_shutdown_waits_for_reserved_cancellation
+    self.assertTrue(second_done.wait(30))
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "tests\test_pools.py", line 442, in test_concurrent_shutdown_waits_for_reserved_cancellation
+    pool.shutdown()
+    ~~~~~~~~~~~~~^^
+  File "src\Executor.py", line 516, in shutdown
+    wait(settling)
+    ~~~~^^^^^^^^^^
+TypeError: 'bool' object is not callable
+
+======================================================================
+ERROR: test_pool_cleanup_failure_runs_remaining_cleanups (test_pools.PoolTests.test_pool_cleanup_failure_runs_remaining_cleanups) (pool=<class 'BeatKeeper.Pool.ThreadPool'>)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_pools.py", line 831, in test_pool_cleanup_failure_runs_remaining_cleanups
+    pool.shutdown(wait=True)
+    ~~~~~~~~~~~~~^^^^^^^^^^^
+  File "src\Executor.py", line 516, in shutdown
+    wait(settling)
+    ~~~~^^^^^^^^^^
+TypeError: 'bool' object is not callable
+
+======================================================================
+ERROR: test_pool_cleanup_failure_runs_remaining_cleanups (test_pools.PoolTests.test_pool_cleanup_failure_runs_remaining_cleanups) (pool=<class 'BeatKeeper.Pool.ProcessPool'>)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_pools.py", line 831, in test_pool_cleanup_failure_runs_remaining_cleanups
+    pool.shutdown(wait=True)
+    ~~~~~~~~~~~~~^^^^^^^^^^^
+  File "src\Executor.py", line 516, in shutdown
+    wait(settling)
+    ~~~~^^^^^^^^^^
+TypeError: 'bool' object is not callable
+
+======================================================================
+ERROR: test_pool_hooks_run_once_and_cleanup_after_task_failure (test_pools.PoolTests.test_pool_hooks_run_once_and_cleanup_after_task_failure) (pool=<class 'BeatKeeper.Pool.ThreadPool'>)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_pools.py", line 762, in test_pool_hooks_run_once_and_cleanup_after_task_failure
+    with pool_type(
+         ~~~~~~~~~^
+    	max=2,
+     ^^^^^^
+    	setups=WritePoolSetup(directory),
+     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    	cleanups=WritePoolCleanup(directory),
+     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ) as pool:
+    ^
+  File "[개인 경로]\.pyenv\pyenv-win\versions\3.14.5\Lib\concurrent\futures\_base.py", line 667, in __exit__
+    self.shutdown(wait=True)
+    ~~~~~~~~~~~~~^^^^^^^^^^^
+  File "src\Executor.py", line 516, in shutdown
+    wait(settling)
+    ~~~~^^^^^^^^^^
+TypeError: 'bool' object is not callable
+
+======================================================================
+ERROR: test_pool_hooks_run_once_and_cleanup_after_task_failure (test_pools.PoolTests.test_pool_hooks_run_once_and_cleanup_after_task_failure) (pool=<class 'BeatKeeper.Pool.ProcessPool'>)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_pools.py", line 762, in test_pool_hooks_run_once_and_cleanup_after_task_failure
+    with pool_type(
+         ~~~~~~~~~^
+    	max=2,
+     ^^^^^^
+    	setups=WritePoolSetup(directory),
+     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    	cleanups=WritePoolCleanup(directory),
+     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ) as pool:
+    ^
+  File "[개인 경로]\.pyenv\pyenv-win\versions\3.14.5\Lib\concurrent\futures\_base.py", line 667, in __exit__
+    self.shutdown(wait=True)
+    ~~~~~~~~~~~~~^^^^^^^^^^^
+  File "src\Executor.py", line 516, in shutdown
+    wait(settling)
+    ~~~~^^^^^^^^^^
+TypeError: 'bool' object is not callable
+
+======================================================================
+ERROR: test_pool_setup_failure_skips_cleanup_and_fails_shutdown (test_pools.PoolTests.test_pool_setup_failure_skips_cleanup_and_fails_shutdown) (pool=<class 'BeatKeeper.Pool.ThreadPool'>)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_pools.py", line 805, in test_pool_setup_failure_skips_cleanup_and_fails_shutdown
+    pool.shutdown(wait=True)
+    ~~~~~~~~~~~~~^^^^^^^^^^^
+  File "src\Executor.py", line 516, in shutdown
+    wait(settling)
+    ~~~~^^^^^^^^^^
+TypeError: 'bool' object is not callable
+
+======================================================================
+ERROR: test_pool_setup_failure_skips_cleanup_and_fails_shutdown (test_pools.PoolTests.test_pool_setup_failure_skips_cleanup_and_fails_shutdown) (pool=<class 'BeatKeeper.Pool.ProcessPool'>)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_pools.py", line 805, in test_pool_setup_failure_skips_cleanup_and_fails_shutdown
+    pool.shutdown(wait=True)
+    ~~~~~~~~~~~~~^^^^^^^^^^^
+  File "src\Executor.py", line 516, in shutdown
+    wait(settling)
+    ~~~~^^^^^^^^^^
+TypeError: 'bool' object is not callable
+
+======================================================================
+ERROR: test_process_worker_exit_preserves_other_running_task (test_pools.PoolTests.test_process_worker_exit_preserves_other_running_task)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_pools.py", line 377, in test_process_worker_exit_preserves_other_running_task
+    pool.shutdown()
+    ~~~~~~~~~~~~~^^
+  File "src\Executor.py", line 516, in shutdown
+    wait(settling)
+    ~~~~^^^^^^^^^^
+TypeError: 'bool' object is not callable
+
+======================================================================
+ERROR: test_sample_run_is_process_pool_compatible (test_pools.PoolTests.test_sample_run_is_process_pool_compatible)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_pools.py", line 688, in test_sample_run_is_process_pool_compatible
+    with ProcessPool(max=1) as pool:
+         ~~~~~~~~~~~^^^^^^^
+  File "[개인 경로]\.pyenv\pyenv-win\versions\3.14.5\Lib\concurrent\futures\_base.py", line 667, in __exit__
+    self.shutdown(wait=True)
+    ~~~~~~~~~~~~~^^^^^^^^^^^
+  File "src\Executor.py", line 516, in shutdown
+    wait(settling)
+    ~~~~^^^^^^^^^^
+TypeError: 'bool' object is not callable
+
+======================================================================
+ERROR: test_setup_failure_finishes_all_pending_futures (test_pools.PoolTests.test_setup_failure_finishes_all_pending_futures) (pool=<class 'BeatKeeper.Pool.ThreadPool'>)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_pools.py", line 632, in test_setup_failure_finishes_all_pending_futures
+    pool.shutdown()
+    ~~~~~~~~~~~~~^^
+  File "src\Executor.py", line 516, in shutdown
+    wait(settling)
+    ~~~~^^^^^^^^^^
+TypeError: 'bool' object is not callable
+
+======================================================================
+ERROR: test_setup_failure_finishes_all_pending_futures (test_pools.PoolTests.test_setup_failure_finishes_all_pending_futures) (pool=<class 'BeatKeeper.Pool.ProcessPool'>)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_pools.py", line 632, in test_setup_failure_finishes_all_pending_futures
+    pool.shutdown()
+    ~~~~~~~~~~~~~^^
+  File "src\Executor.py", line 516, in shutdown
+    wait(settling)
+    ~~~~^^^^^^^^^^
+TypeError: 'bool' object is not callable
+
+======================================================================
+ERROR: test_setup_failure_preserves_other_running_task (test_pools.PoolTests.test_setup_failure_preserves_other_running_task) (pool=<class 'BeatKeeper.Pool.ThreadPool'>)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_pools.py", line 349, in test_setup_failure_preserves_other_running_task
+    pool.shutdown()
+    ~~~~~~~~~~~~~^^
+  File "src\Executor.py", line 516, in shutdown
+    wait(settling)
+    ~~~~^^^^^^^^^^
+TypeError: 'bool' object is not callable
+
+======================================================================
+ERROR: test_setup_failure_preserves_other_running_task (test_pools.PoolTests.test_setup_failure_preserves_other_running_task) (pool=<class 'BeatKeeper.Pool.ProcessPool'>)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_pools.py", line 349, in test_setup_failure_preserves_other_running_task
+    pool.shutdown()
+    ~~~~~~~~~~~~~^^
+  File "src\Executor.py", line 516, in shutdown
+    wait(settling)
+    ~~~~^^^^^^^^^^
+TypeError: 'bool' object is not callable
+
+======================================================================
+ERROR: test_shutdown_can_cancel_after_nonwaiting_shutdown (test_pools.PoolTests.test_shutdown_can_cancel_after_nonwaiting_shutdown) (pool=<class 'BeatKeeper.Pool.ThreadPool'>)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_pools.py", line 603, in test_shutdown_can_cancel_after_nonwaiting_shutdown
+    pool.shutdown(wait=True)
+    ~~~~~~~~~~~~~^^^^^^^^^^^
+  File "src\Executor.py", line 516, in shutdown
+    wait(settling)
+    ~~~~^^^^^^^^^^
+TypeError: 'bool' object is not callable
+
+======================================================================
+ERROR: test_shutdown_can_cancel_after_nonwaiting_shutdown (test_pools.PoolTests.test_shutdown_can_cancel_after_nonwaiting_shutdown) (pool=<class 'BeatKeeper.Pool.ProcessPool'>)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_pools.py", line 603, in test_shutdown_can_cancel_after_nonwaiting_shutdown
+    pool.shutdown(wait=True)
+    ~~~~~~~~~~~~~^^^^^^^^^^^
+  File "src\Executor.py", line 516, in shutdown
+    wait(settling)
+    ~~~~^^^^^^^^^^
+TypeError: 'bool' object is not callable
+
+======================================================================
+ERROR: test_shutdown_cancels_pending_but_finishes_running (test_pools.PoolTests.test_shutdown_cancels_pending_but_finishes_running) (pool=<class 'BeatKeeper.Pool.ThreadPool'>)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_pools.py", line 553, in test_shutdown_cancels_pending_but_finishes_running
+    pool.shutdown(wait=True)
+    ~~~~~~~~~~~~~^^^^^^^^^^^
+  File "src\Executor.py", line 516, in shutdown
+    wait(settling)
+    ~~~~^^^^^^^^^^
+TypeError: 'bool' object is not callable
+
+======================================================================
+ERROR: test_shutdown_cancels_pending_but_finishes_running (test_pools.PoolTests.test_shutdown_cancels_pending_but_finishes_running) (pool=<class 'BeatKeeper.Pool.ProcessPool'>)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_pools.py", line 553, in test_shutdown_cancels_pending_but_finishes_running
+    pool.shutdown(wait=True)
+    ~~~~~~~~~~~~~^^^^^^^^^^^
+  File "src\Executor.py", line 516, in shutdown
+    wait(settling)
+    ~~~~^^^^^^^^^^
+TypeError: 'bool' object is not callable
+
+======================================================================
+ERROR: test_shutdown_without_cancellation_finishes_pending (test_pools.PoolTests.test_shutdown_without_cancellation_finishes_pending) (pool=<class 'BeatKeeper.Pool.ThreadPool'>)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_pools.py", line 578, in test_shutdown_without_cancellation_finishes_pending
+    pool.shutdown(wait=True)
+    ~~~~~~~~~~~~~^^^^^^^^^^^
+  File "src\Executor.py", line 516, in shutdown
+    wait(settling)
+    ~~~~^^^^^^^^^^
+TypeError: 'bool' object is not callable
+
+======================================================================
+ERROR: test_shutdown_without_cancellation_finishes_pending (test_pools.PoolTests.test_shutdown_without_cancellation_finishes_pending) (pool=<class 'BeatKeeper.Pool.ProcessPool'>)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_pools.py", line 578, in test_shutdown_without_cancellation_finishes_pending
+    pool.shutdown(wait=True)
+    ~~~~~~~~~~~~~^^^^^^^^^^^
+  File "src\Executor.py", line 516, in shutdown
+    wait(settling)
+    ~~~~^^^^^^^^^^
+TypeError: 'bool' object is not callable
+
+======================================================================
+ERROR: test_task_hooks_run_in_thread_and_process_pools (test_pools.PoolTests.test_task_hooks_run_in_thread_and_process_pools) (pool=<class 'BeatKeeper.Pool.ThreadPool'>)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_pools.py", line 751, in test_task_hooks_run_in_thread_and_process_pools
+    with pool_type(max=1) as pool:
+         ~~~~~~~~~^^^^^^^
+  File "[개인 경로]\.pyenv\pyenv-win\versions\3.14.5\Lib\concurrent\futures\_base.py", line 667, in __exit__
+    self.shutdown(wait=True)
+    ~~~~~~~~~~~~~^^^^^^^^^^^
+  File "src\Executor.py", line 516, in shutdown
+    wait(settling)
+    ~~~~^^^^^^^^^^
+TypeError: 'bool' object is not callable
+
+======================================================================
+ERROR: test_task_hooks_run_in_thread_and_process_pools (test_pools.PoolTests.test_task_hooks_run_in_thread_and_process_pools) (pool=<class 'BeatKeeper.Pool.ProcessPool'>)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_pools.py", line 751, in test_task_hooks_run_in_thread_and_process_pools
+    with pool_type(max=1) as pool:
+         ~~~~~~~~~^^^^^^^
+  File "[개인 경로]\.pyenv\pyenv-win\versions\3.14.5\Lib\concurrent\futures\_base.py", line 667, in __exit__
+    self.shutdown(wait=True)
+    ~~~~~~~~~~~~~^^^^^^^^^^^
+  File "src\Executor.py", line 516, in shutdown
+    wait(settling)
+    ~~~~^^^^^^^^^^
+TypeError: 'bool' object is not callable
+
+======================================================================
+ERROR: test_thread_and_process_pools (test_pools.PoolTests.test_thread_and_process_pools) (pool=<class 'BeatKeeper.Pool.ThreadPool'>)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_pools.py", line 740, in test_thread_and_process_pools
+    with pool_type(max=1) as pool:
+         ~~~~~~~~~^^^^^^^
+  File "[개인 경로]\.pyenv\pyenv-win\versions\3.14.5\Lib\concurrent\futures\_base.py", line 667, in __exit__
+    self.shutdown(wait=True)
+    ~~~~~~~~~~~~~^^^^^^^^^^^
+  File "src\Executor.py", line 516, in shutdown
+    wait(settling)
+    ~~~~^^^^^^^^^^
+TypeError: 'bool' object is not callable
+
+======================================================================
+ERROR: test_thread_and_process_pools (test_pools.PoolTests.test_thread_and_process_pools) (pool=<class 'BeatKeeper.Pool.ProcessPool'>)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_pools.py", line 740, in test_thread_and_process_pools
+    with pool_type(max=1) as pool:
+         ~~~~~~~~~^^^^^^^
+  File "[개인 경로]\.pyenv\pyenv-win\versions\3.14.5\Lib\concurrent\futures\_base.py", line 667, in __exit__
+    self.shutdown(wait=True)
+    ~~~~~~~~~~~~~^^^^^^^^^^^
+  File "src\Executor.py", line 516, in shutdown
+    wait(settling)
+    ~~~~^^^^^^^^^^
+TypeError: 'bool' object is not callable
+
+======================================================================
+ERROR: test_two_workers_claim_only_two_tasks (test_pools.PoolTests.test_two_workers_claim_only_two_tasks) (pool=<class 'BeatKeeper.Pool.ThreadPool'>)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_pools.py", line 660, in test_two_workers_claim_only_two_tasks
+    pool.shutdown()
+    ~~~~~~~~~~~~~^^
+  File "src\Executor.py", line 516, in shutdown
+    wait(settling)
+    ~~~~^^^^^^^^^^
+TypeError: 'bool' object is not callable
+
+======================================================================
+ERROR: test_two_workers_claim_only_two_tasks (test_pools.PoolTests.test_two_workers_claim_only_two_tasks) (pool=<class 'BeatKeeper.Pool.ProcessPool'>)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_pools.py", line 660, in test_two_workers_claim_only_two_tasks
+    pool.shutdown()
+    ~~~~~~~~~~~~~^^
+  File "src\Executor.py", line 516, in shutdown
+    wait(settling)
+    ~~~~^^^^^^^^^^
+TypeError: 'bool' object is not callable
+
+======================================================================
+ERROR: test_worker_uses_and_shuts_down_both_pools (test_pools.PoolTests.test_worker_uses_and_shuts_down_both_pools) (pool=<class 'BeatKeeper.Pool.ThreadPool'>)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_pools.py", line 871, in test_worker_uses_and_shuts_down_both_pools
+    worker.run()
+    ~~~~~~~~~~^^
+  File "src\Worker.py", line 125, in run
+    raise failure
+  File "src\Worker.py", line 120, in run
+    self.executor.shutdown(wait=True)
+    ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^
+  File "tests\test_pools.py", line 252, in shutdown
+    self.executor.shutdown(wait=wait, cancel_futures=cancel_futures)
+    ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "src\Executor.py", line 516, in shutdown
+    wait(settling)
+    ~~~~^^^^^^^^^^
+TypeError: 'bool' object is not callable
+
+======================================================================
+ERROR: test_worker_uses_and_shuts_down_both_pools (test_pools.PoolTests.test_worker_uses_and_shuts_down_both_pools) (pool=<class 'BeatKeeper.Pool.ProcessPool'>)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_pools.py", line 871, in test_worker_uses_and_shuts_down_both_pools
+    worker.run()
+    ~~~~~~~~~~^^
+  File "src\Worker.py", line 125, in run
+    raise failure
+  File "src\Worker.py", line 120, in run
+    self.executor.shutdown(wait=True)
+    ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^
+  File "tests\test_pools.py", line 252, in shutdown
+    self.executor.shutdown(wait=wait, cancel_futures=cancel_futures)
+    ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "src\Executor.py", line 516, in shutdown
+    wait(settling)
+    ~~~~^^^^^^^^^^
+TypeError: 'bool' object is not callable
+
+----------------------------------------------------------------------
+Ran 21 tests in 132.821s
+
+FAILED (errors=34)

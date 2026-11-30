@@ -1,0 +1,52 @@
+####   #####   ###   #####  #   #  #####  #####  ####   #####  ####
+#   #  #      #   #    #    #  #   #      #      #   #  #      #   #
+####   ####   #####    #    ###    ####   ####   ####   ####   ####
+#   #  #      #   #    #    #  #   #      #      #      #      #  #
+####   #####  #   #    #    #   #  #####  #####  #      #####  #   #
+
+Keep your tasks in rhythm.
+
+Starting Worker
+  PID: 8576
+  Pool: ProcessPool (concurrency=2)
+    setups: -
+    cleanups: -
+  Tasks: 7 tasks
+    - SampleTask
+      minute='*' hour='*' day='*' month='*' weekday='*'
+      setups: -
+      completes: PrintResult
+    - EveryFiveMinutesTask
+      minute='*/5' hour='*' day='*' month='*' weekday='*'
+      setups: -
+      completes: -
+    - HourlyTask
+      minute='0' hour='*' day='*' month='*' weekday='*'
+      setups: -
+      completes: -
+    - DailyTask
+      minute='30' hour='9' day='*' month='*' weekday='*'
+      setups: -
+      completes: -
+    - WeekdayTask
+      minute='0' hour='18' day='*' month='*' weekday='MON-FRI'
+      setups: -
+      completes: -
+    - MonthlyTask
+      minute='0' hour='0' day='1' month='*' weekday='*'
+      setups: -
+      completes: -
+    - YearlyTask
+      minute='0' hour='0' day='1' month='JAN' weekday='*'
+      setups: -
+      completes: -
+
+작업 실행
+작업 결과: 완료
+작업 실행
+작업 결과: 완료
+작업 실행
+작업 결과: 완료
+작업 실행
+작업 결과: 완료
+sample shutdown complete

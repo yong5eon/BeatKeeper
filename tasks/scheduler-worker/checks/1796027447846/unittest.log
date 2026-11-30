@@ -1,0 +1,23 @@
+test_day_rules (test_cron.CronTests.test_day_rules) ... ok
+test_fields_and_names (test_cron.CronTests.test_fields_and_names) ... ok
+test_invalid_expressions (test_cron.CronTests.test_invalid_expressions) ... ok
+test_sample_run_is_process_pool_compatible (test_pools.PoolTests.test_sample_run_is_process_pool_compatible) ... 작업 실행
+작업 결과: 완료
+ok
+test_thread_and_process_pools (test_pools.PoolTests.test_thread_and_process_pools) ... ok
+test_worker_uses_and_shuts_down_both_pools (test_pools.PoolTests.test_worker_uses_and_shuts_down_both_pools) ... ok
+test_lifecycle_and_failures (test_run.RunTests.test_lifecycle_and_failures) ... ok
+test_schedule_validation_and_forwarding (test_run.RunTests.test_schedule_validation_and_forwarding) ... ok
+test_completion_after_boundary_skips_occurrence (test_worker.WorkerTests.test_completion_after_boundary_skips_occurrence) ... ok
+test_failure_stops_and_drains (test_worker.WorkerTests.test_failure_stops_and_drains) ... ok
+test_fold_runs_twice (test_worker.WorkerTests.test_fold_runs_twice) ... ok
+test_gap_does_not_run_missing_wall_time (test_worker.WorkerTests.test_gap_does_not_run_missing_wall_time) ... ok
+test_missed_minutes_are_not_replayed (test_worker.WorkerTests.test_missed_minutes_are_not_replayed) ... ok
+test_registration (test_worker.WorkerTests.test_registration) ... ok
+test_skip_overlap_stop_and_drain (test_worker.WorkerTests.test_skip_overlap_stop_and_drain) ... ok
+test_stop_waits_for_submitted_run (test_worker.WorkerTests.test_stop_waits_for_submitted_run) ... ok
+
+----------------------------------------------------------------------
+Ran 16 tests in 1.141s
+
+OK
