@@ -1,2 +1,0 @@
-git diff --exit-code f34b84c -- src/Cron.py src/Calendar.py src/Properties.py tests/test_cron.py
-Exit code: 0
