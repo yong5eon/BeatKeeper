@@ -17,7 +17,6 @@ if TYPE_CHECKING:
 
 
 
-# https://patorjk.com/software/taag/#p=display&f=Coder+Mini&t=JustStream&x=none&v=4&h=4&w=80&we=false
 LOGO = r"""
 ▄▄▄▄▄▄▄                     ▄▄▄   ▄▄▄
 ███▀▀███▄              ██   ███ ▄███▀

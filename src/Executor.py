@@ -1,5 +1,9 @@
 from multiprocessing import get_context
 from multiprocessing.managers import SyncManager
+from logging import (
+	Logger,
+	getLogger,
+)
 from pickle import (
 	dumps,
 	loads,
@@ -19,8 +23,9 @@ from typing import (
 	Sequence,
 )
 
-
 class Executor:
+	logger: Logger = getLogger("Executor")
+
 	@staticmethod
 	def cleanup(cleanup_hooks: Sequence[Callable[[], None]]) -> None:
 		failure: Optional[BaseException] = None
@@ -97,17 +102,17 @@ class Executor:
 
 	def __init__(
 		self,
-		max_workers: int,
+		max: int,
 		setups: Sequence[Callable[[], None]],
 		cleanups: Sequence[Callable[[], None]],
 		process: bool = False,
 	) -> None:
-		self.max_workers: int = max_workers
+		self.max: int = max
 		self.setups: Sequence[Callable[[], None]] = setups
 		self.cleanups: Sequence[Callable[[], None]] = cleanups
 		self.process: bool = process
 		self.lock: Lock = Lock()
-		self.workers: list[Any] = []
+		self.tasks: list[Any] = []
 		self.incoming: Any = None
 		self.outgoing: Any = None
 		self.manager: Optional[SyncManager] = None
@@ -129,7 +134,7 @@ class Executor:
 				context = None
 				self.incoming = Queue()
 				self.outgoing = Queue()
-			for index in range(self.max_workers):
+			for index in range(self.max):
 				args = (
 					self.incoming,
 					self.outgoing,
@@ -138,16 +143,16 @@ class Executor:
 					self.process,
 				)
 				if context is not None:
-					worker = context.Process(target=Executor.execute, args=args)
+					task = context.Process(target=Executor.execute, args=args)
 				else:
-					worker = Thread(target=Executor.execute, args=args, name=f"PoolWorker-{index}")
-				worker.start()
-				self.workers.append(worker)
+					task = Thread(target=Executor.execute, args=args, name=f"PoolTask-{index}")
+				task.start()
+				self.tasks.append(task)
 		except BaseException:
-			for _ in self.workers:
+			for _ in self.tasks:
 				self.incoming.put(None)
-			for worker in self.workers:
-				worker.join()
+			for task in self.tasks:
+				task.join()
 			if self.process and self.incoming is not None:
 				self.incoming.close()
 				self.incoming.join_thread()
@@ -187,8 +192,8 @@ class Executor:
 		try:
 			message: Any = self.outgoing.get(timeout=timeout)
 		except Empty:
-			if not self.closed and any(not worker.is_alive() for worker in self.workers):
-				raise RuntimeError("Pool worker exited unexpectedly")
+			if not self.closed and any(not task.is_alive() for task in self.tasks):
+				raise RuntimeError("Pool task executor exited unexpectedly")
 			return None
 		if self.process:
 			message = loads(message)
@@ -201,16 +206,24 @@ class Executor:
 				self.pending.remove(task_id)
 		return task_id, success, result
 
-	def shutdown(self) -> None:
+	def shutdown(
+		self,
+		observer: Optional[Callable[[tuple[Optional[int], bool, object]], None]] = None,
+	) -> None:
+		"""
+		종료 중 결과도 선택적으로 관찰한다. 관찰 실패와 무관하게 모두 배수하며,
+		실행 오류는 관찰 hook 오류보다 먼저 전파한다.
+		"""
 		with self.lock:
 			if self.closed:
 				return
 			self.closed = True
-			for _ in self.workers:
+			for _ in self.tasks:
 				self.incoming.put(None)
-		for worker in self.workers:
-			worker.join()
+		for task in self.tasks:
+			task.join()
 		failure: Optional[BaseException] = None
+		observer_failure: Optional[BaseException] = None
 		try:
 			while self.started:
 				message: Optional[tuple[Optional[int], bool, object]] = self.receive()
@@ -219,8 +232,17 @@ class Executor:
 				_, success, result = message
 				if not success and failure is None:
 					if not isinstance(result, BaseException):
-						raise TypeError("Pool failure is not an exception")
-					failure = result
+						failure = TypeError("Pool failure is not an exception")
+					else:
+						failure = result
+				if observer is not None:
+					try:
+						observer(message)
+					except BaseException as error:
+						if observer_failure is None:
+							observer_failure = error
+						if success or error is not result:
+							self.logger.exception("완료 관찰 hook이 실패했습니다")
 		finally:
 			if self.process and self.started:
 				if self.pending:
@@ -234,8 +256,10 @@ class Executor:
 			raise failure
 		if self.pending:
 			raise RuntimeError("Pool stopped before all tasks completed")
-		if self.process and any(worker.exitcode != 0 for worker in self.workers):
-			raise RuntimeError("Pool worker exited unexpectedly")
+		if self.process and any(task.exitcode != 0 for task in self.tasks):
+			raise RuntimeError("Pool task executor exited unexpectedly")
+		if observer_failure is not None:
+			raise observer_failure
 		return
 
 	def __enter__(self) -> "Executor":

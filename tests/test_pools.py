@@ -23,9 +23,12 @@ from BeatKeeper import (
 	PoolCleanup,
 	PoolSetup,
 	ProcessPool,
+	Inspector,
 	ThreadPool,
 	Worker,
 )
+from BeatKeeper.Executor import Executor
+from BeatKeeper.Extensions import Ping
 from samples.sample import (
 	DailyTask,
 	EveryFiveMinutesTask,
@@ -152,6 +155,18 @@ def fail_pool_task() -> str:
 	raise ValueError("task failure")
 
 
+def fail_observer(message: tuple[Optional[int], bool, object]) -> None:
+	raise RuntimeError("observer failure")
+
+
+def relay_failure(message: tuple[Optional[int], bool, object]) -> None:
+	if not message[1]:
+		if not isinstance(message[2], BaseException):
+			raise TypeError("Pool failure is not an exception")
+		raise message[2]
+	return
+
+
 def receive_result(pool: Pool, task_id: int) -> object:
 	message: Optional[tuple[Optional[int], bool, object]] = pool.receive(timeout=30)
 	if message is None or message[0] != task_id:
@@ -234,6 +249,29 @@ class PoolEvent(Event):
 
 
 class PoolTests(unittest.TestCase):
+	def test_shutdown_logs_with_concrete_executor_name(self) -> None:
+		for executor in (
+			Executor(max=1, setups=(), cleanups=()),
+			Pool(max=1),
+			ThreadPool(max=1),
+			ProcessPool(max=1),
+		):
+			with self.subTest(executor=type(executor).__name__):
+				executor.submit(pool_identity)
+				with self.assertLogs(type(executor).__name__, level="ERROR") as captured:
+					with self.assertRaisesRegex(RuntimeError, "observer failure"):
+						executor.shutdown(observer=fail_observer)
+				self.assertEqual(captured.records[0].name, type(executor).__name__)
+		return
+
+	def test_shutdown_does_not_log_relayed_task_failure_as_observer_failure(self) -> None:
+		pool: ThreadPool = ThreadPool(max=1)
+		pool.submit(fail_pool_task)
+		with self.assertNoLogs("ThreadPool", level="ERROR"):
+			with self.assertRaisesRegex(ValueError, "task failure"):
+				pool.shutdown(observer=relay_failure)
+		return
+
 	def test_pool_max_and_cpu_default(self) -> None:
 		for pool_type in (
 			Pool,
@@ -289,6 +327,10 @@ class PoolTests(unittest.TestCase):
 				self.assertEqual(task.cron.matches(misses), task is SampleTask)
 		with patch("samples.sample.Worker") as worker_type, patch("samples.sample.ProcessPool"):
 			main()
+			inspector: Inspector = worker_type.call_args.kwargs["inspector"]
+			self.assertIsInstance(inspector, Inspector)
+			self.assertEqual(len(inspector.exts), 1)
+			self.assertIsInstance(inspector.exts[0], Ping)
 			worker = worker_type.return_value
 			self.assertEqual(
 				[call.args[0] for call in worker.register.call_args_list],

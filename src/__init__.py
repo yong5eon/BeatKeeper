@@ -3,6 +3,11 @@ from .Calendar import (
 	Weekday,
 )
 from .Properties import Properties
+from .Extension import (
+	Extension,
+	Response,
+)
+from .Inspector import Inspector
 from .Pool import (
 	Pool,
 	PoolCleanup,
@@ -22,7 +27,10 @@ from .Worker import (
 	WorkerSetup,
 )
 
-__all__ = [
+__all__ = (
+	"Extension",
+	"Inspector",
+	"Response",
 	"Task",
 	"TaskSetup",
 	"TaskComplete",
@@ -38,4 +46,4 @@ __all__ = [
 	"WorkerCleanup",
 	"ThreadPool",
 	"ProcessPool",
-]
+)
