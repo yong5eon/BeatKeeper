@@ -19,6 +19,8 @@ from BeatKeeper import (
 	TaskSetup,
 	ThreadPool,
 	Worker,
+	WorkerCleanup,
+	WorkerSetup,
 )
 from BeatKeeper.Startup import LOGO
 from samples.sample import WeekdayTask
@@ -186,6 +188,105 @@ class FakeExecutor:
 		self,
 	) -> None:
 		self.closed = True
+		return
+
+
+class RecordingExecutor(FakeExecutor):
+	def __init__(
+		self,
+		events: list[str],
+		clock: Optional[Clock] = None,
+		shutdown_error: Optional[BaseException] = None,
+	) -> None:
+		super().__init__(clock)
+		self.events: list[str] = events
+		self.shutdown_error: Optional[BaseException] = shutdown_error
+		return
+
+	def submit(
+		self,
+		fn: object,
+		*args: object,
+		**kwargs: object,
+	) -> int:
+		self.events.append("submit")
+		return super().submit(
+			fn,
+			*args,
+			**kwargs,
+		)
+
+	def shutdown(
+		self,
+	) -> None:
+		self.events.append("shutdown")
+		self.closed = True
+		if self.shutdown_error is not None:
+			raise self.shutdown_error
+		return
+
+
+class RecordStartup:
+	def __init__(
+		self,
+		events: list[str],
+	) -> None:
+		self.events: list[str] = events
+		return
+
+	def __call__(
+		self,
+		worker: Worker,
+	) -> None:
+		self.events.append("startup")
+		return
+
+
+class RecordWorkerSetup(WorkerSetup):
+	def __init__(
+		self,
+		events: list[str],
+		name: str,
+		error: Optional[BaseException] = None,
+	) -> None:
+		self.events: list[str] = events
+		self.name: str = name
+		self.error: Optional[BaseException] = error
+		self.workers: list[Worker] = []
+		return
+
+	def __call__(
+		self,
+		worker: Worker,
+	) -> None:
+		self.events.append(self.name)
+		self.workers.append(worker)
+		if self.error is not None:
+			raise self.error
+		return
+
+
+class RecordWorkerCleanup(WorkerCleanup):
+	def __init__(
+		self,
+		events: list[str],
+		name: str,
+		error: Optional[BaseException] = None,
+	) -> None:
+		self.events: list[str] = events
+		self.name: str = name
+		self.error: Optional[BaseException] = error
+		self.workers: list[Worker] = []
+		return
+
+	def __call__(
+		self,
+		worker: Worker,
+	) -> None:
+		self.events.append(self.name)
+		self.workers.append(worker)
+		if self.error is not None:
+			raise self.error
 		return
 
 
@@ -363,6 +464,218 @@ class BoundaryEvent(Event):
 
 
 class WorkerTests(unittest.TestCase):
+	def test_worker_hooks_run_in_order_around_scheduling(self) -> None:
+		events: list[str] = []
+		clock: Clock = Clock()
+		executor: RecordingExecutor = RecordingExecutor(events, clock)
+		first_setup: RecordWorkerSetup = RecordWorkerSetup(events, "setup first")
+		last_setup: RecordWorkerSetup = RecordWorkerSetup(events, "setup last")
+		first_cleanup: RecordWorkerCleanup = RecordWorkerCleanup(events, "cleanup first")
+		last_cleanup: RecordWorkerCleanup = RecordWorkerCleanup(events, "cleanup last")
+		worker: Worker = Worker(
+			executor,
+			setups=(
+				first_setup,
+				last_setup,
+			),
+			cleanups=(
+				first_cleanup,
+				last_cleanup,
+			),
+		)
+		worker.stopped = StopAfterOccurrenceEvent(clock)
+		worker.register(First)
+		with patch.object(worker_module, "time", clock):
+			with patch.object(worker_module, "startup", RecordStartup(events)):
+				worker.run()
+		self.assertEqual(events, [
+			"startup",
+			"setup first",
+			"setup last",
+			"submit",
+			"shutdown",
+			"cleanup first",
+			"cleanup last",
+		])
+		self.assertEqual(first_setup.workers, [worker])
+		self.assertEqual(last_setup.workers, [worker])
+		self.assertEqual(first_cleanup.workers, [worker])
+		self.assertEqual(last_cleanup.workers, [worker])
+		return
+
+	def test_worker_hooks_accept_single_instances(self) -> None:
+		events: list[str] = []
+		executor: RecordingExecutor = RecordingExecutor(events)
+		setup: RecordWorkerSetup = RecordWorkerSetup(events, "setup")
+		cleanup: RecordWorkerCleanup = RecordWorkerCleanup(events, "cleanup")
+		worker: Worker = Worker(
+			executor,
+			setups=setup,
+			cleanups=cleanup,
+		)
+		worker.stop()
+		with patch.object(worker_module, "startup", RecordStartup(events)):
+			worker.run()
+		self.assertEqual(events, [
+			"startup",
+			"setup",
+			"shutdown",
+			"cleanup",
+		])
+		self.assertEqual(setup.workers, [worker])
+		self.assertEqual(cleanup.workers, [worker])
+		return
+
+	def test_setup_failure_stops_setups_and_runs_cleanup(self) -> None:
+		events: list[str] = []
+		setup_error: RuntimeError = RuntimeError("setup failure")
+		executor: RecordingExecutor = RecordingExecutor(
+			events,
+			shutdown_error=RuntimeError("shutdown failure"),
+		)
+		failed_setup: RecordWorkerSetup = RecordWorkerSetup(
+			events,
+			"setup failure",
+			setup_error,
+		)
+		later_setup: RecordWorkerSetup = RecordWorkerSetup(events, "later setup")
+		first_cleanup: RecordWorkerCleanup = RecordWorkerCleanup(
+			events,
+			"cleanup first",
+			RuntimeError("cleanup failure"),
+		)
+		last_cleanup: RecordWorkerCleanup = RecordWorkerCleanup(events, "cleanup last")
+		worker: Worker = Worker(
+			executor,
+			setups=(
+				failed_setup,
+				later_setup,
+			),
+			cleanups=(
+				first_cleanup,
+				last_cleanup,
+			),
+		)
+		with patch.object(worker_module, "startup", RecordStartup(events)):
+			with self.assertRaises(RuntimeError) as raised:
+				worker.run()
+		self.assertIs(raised.exception, setup_error)
+		self.assertEqual(events, [
+			"startup",
+			"setup failure",
+			"shutdown",
+			"cleanup first",
+			"cleanup last",
+		])
+		self.assertEqual(later_setup.workers, [])
+		self.assertTrue(executor.closed)
+		return
+
+	def test_worker_failure_has_priority_over_shutdown_and_cleanup(self) -> None:
+		events: list[str] = []
+		executor: RecordingExecutor = RecordingExecutor(
+			events,
+			shutdown_error=RuntimeError("shutdown failure"),
+		)
+		setup: RecordWorkerSetup = RecordWorkerSetup(events, "setup")
+		first_cleanup: RecordWorkerCleanup = RecordWorkerCleanup(
+			events,
+			"cleanup first",
+			RuntimeError("cleanup failure"),
+		)
+		last_cleanup: RecordWorkerCleanup = RecordWorkerCleanup(events, "cleanup last")
+		worker: Worker = Worker(
+			executor,
+			setups=setup,
+			cleanups=(
+				first_cleanup,
+				last_cleanup,
+			),
+		)
+		worker_error: RuntimeError = RuntimeError("worker failure")
+		with patch.object(worker_module, "startup", RecordStartup(events)):
+			with patch.object(executor, "receive", side_effect=worker_error):
+				with self.assertRaises(RuntimeError) as raised:
+					worker.run()
+		self.assertIs(raised.exception, worker_error)
+		self.assertEqual(events, [
+			"startup",
+			"setup",
+			"shutdown",
+			"cleanup first",
+			"cleanup last",
+		])
+		self.assertTrue(executor.closed)
+		return
+
+	def test_shutdown_failure_has_priority_over_cleanup(self) -> None:
+		events: list[str] = []
+		shutdown_error: RuntimeError = RuntimeError("shutdown failure")
+		executor: RecordingExecutor = RecordingExecutor(
+			events,
+			shutdown_error=shutdown_error,
+		)
+		cleanup: RecordWorkerCleanup = RecordWorkerCleanup(
+			events,
+			"cleanup",
+			RuntimeError("cleanup failure"),
+		)
+		worker: Worker = Worker(
+			executor,
+			cleanups=cleanup,
+		)
+		worker.stop()
+		with patch.object(worker_module, "startup", RecordStartup(events)):
+			with self.assertRaises(RuntimeError) as raised:
+				worker.run()
+		self.assertIs(raised.exception, shutdown_error)
+		self.assertEqual(events, [
+			"startup",
+			"shutdown",
+			"cleanup",
+		])
+		self.assertTrue(executor.closed)
+		return
+
+	def test_cleanup_failure_runs_remaining_hooks_and_propagates_last(self) -> None:
+		events: list[str] = []
+		executor: RecordingExecutor = RecordingExecutor(events)
+		first_error: RuntimeError = RuntimeError("first cleanup failure")
+		last_error: RuntimeError = RuntimeError("last cleanup failure")
+		first_cleanup: RecordWorkerCleanup = RecordWorkerCleanup(
+			events,
+			"cleanup first",
+			first_error,
+		)
+		last_cleanup: RecordWorkerCleanup = RecordWorkerCleanup(
+			events,
+			"cleanup last",
+			last_error,
+		)
+		final_cleanup: RecordWorkerCleanup = RecordWorkerCleanup(events, "cleanup final")
+		worker: Worker = Worker(
+			executor,
+			cleanups=(
+				first_cleanup,
+				last_cleanup,
+				final_cleanup,
+			),
+		)
+		worker.stop()
+		with patch.object(worker_module, "startup", RecordStartup(events)):
+			with self.assertRaises(RuntimeError) as raised:
+				worker.run()
+		self.assertIs(raised.exception, last_error)
+		self.assertIs(last_error.__context__, first_error)
+		self.assertEqual(events, [
+			"startup",
+			"shutdown",
+			"cleanup first",
+			"cleanup last",
+			"cleanup final",
+		])
+		return
+
 	def test_startup_lists_pool_tasks_schedules_and_hooks(self) -> None:
 		for pool_type in (
 			ThreadPool,
