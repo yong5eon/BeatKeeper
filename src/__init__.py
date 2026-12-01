@@ -16,7 +16,11 @@ from .Task import (
 	TaskError,
 	TaskSetup,
 )
-from .Worker import Worker
+from .Worker import (
+	Worker,
+	WorkerCleanup,
+	WorkerSetup,
+)
 
 __all__ = [
 	"Task",
@@ -30,6 +34,8 @@ __all__ = [
 	"PoolSetup",
 	"PoolCleanup",
 	"Worker",
+	"WorkerSetup",
+	"WorkerCleanup",
 	"ThreadPool",
 	"ProcessPool",
 ]

@@ -15,6 +15,8 @@ from BeatKeeper import (
   TaskSetup,
   ThreadPool,
   Worker,
+  WorkerCleanup,
+  WorkerSetup,
 )
 
 class PublishSetup(TaskSetup):
@@ -46,19 +48,31 @@ class Publish(
     # 필요한 이벤트 발행 또는 일반 작업을 수행합니다.
     return "완료"
 
-class WorkerSetup(PoolSetup):
+class PoolResourceSetup(PoolSetup):
   def __call__(self) -> None:
     print("실행 환경 준비", flush=True)
 
-class WorkerCleanup(PoolCleanup):
+class PoolResourceCleanup(PoolCleanup):
   def __call__(self) -> None:
     print("실행 환경 정리", flush=True)
 
-worker = Worker(ThreadPool(
-  max=2,
-  setups=WorkerSetup(),
-  cleanups=WorkerCleanup(),
-))
+class PrepareWorker(WorkerSetup):
+  def __call__(self, worker: Worker) -> None:
+    print("워커 준비", len(worker.tasks), flush=True)
+
+class CleanupWorker(WorkerCleanup):
+  def __call__(self, worker: Worker) -> None:
+    print("워커 정리", flush=True)
+
+worker = Worker(
+  ThreadPool(
+    max=2,
+    setups=PoolResourceSetup(),
+    cleanups=PoolResourceCleanup(),
+  ),
+  setups=PrepareWorker(),
+  cleanups=CleanupWorker(),
+)
 worker.register(Publish)
 worker.run()
 ```
@@ -70,6 +84,8 @@ worker.run()
 `Pool`, `ThreadPool`, `ProcessPool`의 `max`는 worker 수입니다. `None`이면 `os.cpu_count()`의 논리 CPU 개수를 사용하고, 개수를 확인할 수 없으면 1을 사용합니다. 기존 `max_workers` 인자는 `max`로 변경해야 합니다.
 
 `Worker.run()`은 시작할 때 BeatKeeper 배너와 실행 Pool, 등록된 Task의 일정 및 hook을 출력합니다. 터미널에서는 배너에 색을 적용하며 `NO_COLOR` 환경 변수로 색을 끌 수 있습니다.
+
+Worker의 `setups`는 시작 정보 출력 뒤, 일정 감시 전에 Worker를 인자로 받아 등록 순서대로 실행됩니다. `cleanups`는 제출된 작업과 실행기가 정리된 뒤 실행되며, 한 cleanup이 실패해도 나머지를 시도합니다. Pool의 `setups`·`cleanups`는 각 실행 스레드·프로세스를 위한 별도 훅이며 인자를 받지 않습니다.
 
 `ThreadPool`과 `ProcessPool`도 `setups`와 `cleanups` callback을 받습니다. 각 callback은 Task마다가 아니라 각 worker 실행 환경에서 한 번 호출됩니다. 실행 환경 setup이 성공한 경우에만 cleanup을 실행하며, cleanup callback 하나가 실패해도 나머지 cleanup을 모두 시도합니다. Pool setup·cleanup 실패는 완료 알림 또는 Pool 종료 시 호출자에게 전달됩니다.
 

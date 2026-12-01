@@ -1,3 +1,7 @@
+from abc import (
+	ABC,
+	abstractmethod,
+)
 from _thread import LockType
 from datetime import datetime
 from threading import (
@@ -5,11 +9,41 @@ from threading import (
 	Lock,
 )
 from time import time
-from typing import Optional
+from typing import (
+	Optional,
+	Sequence,
+	Union,
+)
 
 from .Startup import startup
 from .Executor import Executor
 from .Task import Task
+
+
+class WorkerSetup(ABC):
+	"""
+	Worker 실행 전에 자원을 준비하는 hook 계약이다.
+	"""
+
+	@abstractmethod
+	def __call__(
+		self,
+		worker: "Worker",
+	) -> None:
+		raise NotImplementedError
+
+
+class WorkerCleanup(ABC):
+	"""
+	Worker 실행이 끝난 뒤 자원을 정리하는 hook 계약이다.
+	"""
+
+	@abstractmethod
+	def __call__(
+		self,
+		worker: "Worker",
+	) -> None:
+		raise NotImplementedError
 
 
 def execute_occurrence(task_type: type[Task]) -> float:
@@ -29,8 +63,28 @@ class Worker:
 	def __init__(
 		self,
 		executor: Executor,
+		setups: Optional[Union[WorkerSetup, Sequence[WorkerSetup]]] = None,
+		cleanups: Optional[Union[WorkerCleanup, Sequence[WorkerCleanup]]] = None,
 	) -> None:
 		self.executor: Executor = executor
+		self.setups: tuple[WorkerSetup, ...]
+		if setups is None:
+			self.setups = ()
+		elif isinstance(setups, Sequence):
+			self.setups = tuple(setups)
+		else:
+			self.setups = (setups,)
+		if not all(callable(setup) for setup in self.setups):
+			raise TypeError("Worker hooks must be callable")
+		self.cleanups: tuple[WorkerCleanup, ...]
+		if cleanups is None:
+			self.cleanups = ()
+		elif isinstance(cleanups, Sequence):
+			self.cleanups = tuple(cleanups)
+		else:
+			self.cleanups = (cleanups,)
+		if not all(callable(cleanup) for cleanup in self.cleanups):
+			raise TypeError("Worker hooks must be callable")
 		self.tasks: list[type[Task]] = []
 		self.stopped: Event = Event()
 		self.lock: LockType = Lock()
@@ -84,6 +138,8 @@ class Worker:
 		failure: Optional[BaseException] = None
 		try:
 			startup(self)
+			for setup in self.setups:
+				setup(self)
 			while not self.stopped.is_set():
 				now: float = time()
 				minute: int = int(now // 60)
@@ -127,6 +183,16 @@ class Worker:
 			except BaseException as error:
 				if failure is None:
 					failure = error
+			cleanup_failure: Optional[BaseException] = None
+			for cleanup in self.cleanups:
+				try:
+					cleanup(self)
+				except BaseException as error:
+					if cleanup_failure is not None:
+						error.__context__ = cleanup_failure
+					cleanup_failure = error
+			if failure is None:
+				failure = cleanup_failure
 		if failure is not None:
 			raise failure
 		return
