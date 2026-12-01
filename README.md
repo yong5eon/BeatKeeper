@@ -110,6 +110,81 @@ Properties(weekday=Weekday(0), month=Month(1, 3))
 
 `ThreadPool` 대신 `ProcessPool`을 사용할 수 있습니다. ProcessPool의 Task 클래스와 hook은 import 및 pickle이 가능해야 하며 프로세스 시작 코드를 `if __name__ == "__main__":`로 보호해야 합니다. Worker 경로에서는 Task 반환값이 실행 환경의 Complete hook에 전달되고 Worker에는 완료 시각이나 오류만 전달되므로 반환값을 직렬화할 필요가 없습니다. 반면 `pool.submit(Task.execute, Publish)`로 직접 제출하면 반환값이 프로세스 간 전송되므로 pickle 가능해야 합니다. 이벤트 전송은 사용자 `run()`에서 직접 수행합니다.
 
+## HTTP Inspector
+
+선택적으로 `Inspector`와 `Ping`을 연결하면 Worker 실행 상태를 HTTP로 확인할 수 있습니다. 다음 완성 예제를 `inspector_example.py`로 저장하고, editable 설치한 프로젝트 루트에서 `python inspector_example.py`로 실행합니다.
+
+```python
+from signal import (
+  SIGINT,
+  signal,
+)
+
+from BeatKeeper import (
+  Inspector,
+  Properties,
+  Task,
+  ThreadPool,
+  Worker,
+)
+from BeatKeeper.Extensions import Ping
+
+
+class Report(
+  Task,
+  properties=Properties(),
+):
+  def run(self) -> None:
+    print("매분 실행", flush=True)
+    return
+
+
+def main() -> None:
+  worker: Worker = Worker(
+    ThreadPool(max=1),
+    inspector=Inspector(
+      host="127.0.0.1",
+      port=9999,
+      exts=(Ping(),),
+    ),
+  )
+  worker.register(Report)
+  previous = signal(SIGINT, worker.stop)
+  try:
+    worker.run()
+  finally:
+    signal(SIGINT, previous)
+  return
+
+
+if __name__ == "__main__":
+  main()
+```
+
+다른 터미널에서 `curl -i http://127.0.0.1:9999/ping`을 실행하면 실행 중에는 HTTP 200과 `{"status": "ok"}`를 반환합니다. 시작·종료 중이거나 정지한 Worker는 HTTP 503과 `{"status": "unavailable"}`로 판정합니다. 서버가 아직 열리지 않았거나 종료 정리를 마친 뒤에는 연결할 수 없습니다. Ctrl+C로 예제를 종료하며 외부 서비스는 변경하지 않습니다.
+
+- 기본 주소는 `127.0.0.1:9999`입니다. `port=0`이면 운영체제가 빈 포트를 선택하고 실행 중 `inspector.server.server_port`에서 확인할 수 있습니다.
+- Ping은 **Worker 실행 상태만** 확인하며 scheduler loop 정체, Task 진행률이나 외부 의존성 장애는 감지하지 않습니다.
+- Worker 시작 정보 출력 → Worker setup → Extension `start(inspector)` → HTTP 서버 시작 → 일정 감시 순서입니다. `stop()` 요청 시 즉시 비정상으로 판정하고, 제출된 작업과 Pool 정리 및 Extension `end` 처리가 끝나면 서버를 닫은 뒤 기존 Worker cleanup을 실행합니다.
+- 시작·실행 오류가 발생해도 서버와 Pool을 정리합니다. 기존 Worker 실행 오류, Pool 종료 오류, Worker cleanup 오류의 우선순위를 유지하며 Inspector 정리 오류로 기존 오류를 덮어쓰지 않습니다.
+- 서버는 표준 라이브러리 `wsgiref`와 요청별 스레드를 사용하는 **진단용 참조 WSGI 서버**이며 production용이 아닙니다. 인증·TLS를 제공하지 않으므로 신뢰할 수 없는 네트워크에 노출하지 마세요. 요청 스레드는 daemon이며 종료 시 오래 실행되는 요청을 기다리지 않습니다.
+
+### Extension 작성
+
+`Extension("/example")`을 상속하고 `__call__(inspector) -> Response`를 구현해 `exts`에 등록합니다. `handle(inspector, environ)`은 기본적으로 `__call__(inspector)`에 위임하며 요청 정보가 필요한 경우 재정의할 수 있습니다. 경로는 `/`로 시작하는 URL 경로여야 하며 UTF-8 URL 인코딩을 적용한 요청과 일치합니다. 인코딩 형태만 다른 같은 경로를 포함해 중복 등록은 금지됩니다. 기본 메소드는 `GET`, `HEAD`이고 미등록 경로는 404, 지원하지 않는 메소드는 405와 `Allow` 헤더를 반환합니다. `HEAD`는 같은 상태·헤더를 반환하되 본문은 보내지 않습니다.
+
+`Response(status="200 OK", body=b"hello", content_type="text/plain; charset=utf-8", headers=())`에서 `body`는 바이트입니다. 추가 응답 헤더도 전달되며 `Content-Type`, 바이트 길이 기준 `Content-Length`, `Cache-Control: no-store`는 Inspector가 설정합니다.
+
+선택적인 hook은 등록 순서대로 부모 Worker에서 실행됩니다.
+
+- `start(inspector) -> None`: HTTP 서버 시작 전 한 번 호출합니다.
+- `begin(task: str) -> object`: Pool에 제출하기 직전에 호출하고 확장별 context를 반환합니다. `task`는 `모듈명.qualified_name` 식별자입니다.
+- `end(task: str, context: object, success: Optional[bool]) -> None`: 결과 수신 시 호출합니다. 성공은 `True`, 실행 실패는 `False`, 제출 실패나 결과 유실은 `None`입니다. 종료 중 배수된 결과도 처리하며, 반환된 각 context의 `end`는 한 번만 시도합니다. 일부 `begin`이 실패하면 앞서 준비된 context는 `None`으로 정리합니다.
+
+이 경계는 실제 실행 스레드·프로세스에서의 Task 시작·종료 시각과 다를 수 있습니다. hook 실패는 정리 후 호출자에게 전파하지만 원래 실행·제출 오류가 있으면 이를 보존합니다. HTTP 처리는 hook과 동시에 실행될 수 있으므로 확장 공유 상태는 직접 동기화해야 합니다. ProcessPool에는 기존과 동일하게 `Worker.execute(task_type)`만 제출하고 Inspector와 context는 부모에 남습니다.
+
+Inspector를 생략하면 기존 Worker 및 무인자 `Executor.shutdown()` 계약을 그대로 사용합니다. Inspector를 연결하는 사용자 정의 Executor는 `shutdown(observer=...)`를 지원해야 합니다. observer는 종료 중 수신한 `(작업 ID, 성공 여부, 결과 또는 예외)`를 받으며, observer가 실패해도 나머지 결과와 cleanup을 처리해야 합니다.
+
 ## 실행
 
 프로젝트 루트의 PowerShell에서 editable 설치 후 실행합니다.
@@ -123,3 +198,5 @@ python -m unittest discover -s tests -v
 패키지 버전은 Git 이력과 버전 태그에서 계산합니다. GitHub Actions는 pull request와 `master` push에서 설치·테스트와 배포 산출물을 검증합니다. `master`의 자동 배포에는 기존 버전 태그, 릴리스 노트와 `pypi` 환경의 `PYPI_API_TOKEN`이 필요하며, 버전 태그가 없으면 배포를 건너뜁니다.
 
 샘플은 매분, 5분마다, 매시간 정각, 매일 오전 9시 30분, 평일 오후 6시, 매월 1일 자정, 매년 1월 1일 자정에 실행하는 Task를 함께 등록합니다. 생략한 `Properties` 필드는 모든 값(`*`)을 뜻하며 각 Task의 설명에서 패턴을 확인할 수 있습니다. 시스템 로컬 시각의 다음 분부터 해당하는 작업을 출력하고 Ctrl+C로 종료합니다. 외부 서비스는 변경하지 않습니다.
+
+샘플 실행 중에는 `http://127.0.0.1:9999/ping`에서 Worker 실행 상태를 확인할 수 있습니다. Ctrl+C는 샘플의 `worker.stop()`으로 처리합니다.

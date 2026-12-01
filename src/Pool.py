@@ -2,6 +2,10 @@ from abc import (
 	ABC,
 	abstractmethod,
 )
+from logging import (
+	Logger,
+	getLogger,
+)
 from os import cpu_count
 from typing import (
 	Callable,
@@ -34,6 +38,8 @@ class PoolCleanup(ABC):
 
 
 class Pool(Executor):
+	logger: Logger = getLogger("Pool")
+
 	@staticmethod
 	def cb(
 		hooks: Optional[Union[Callable[[], None], Sequence[Callable[[], None]]]],
@@ -74,7 +80,7 @@ class Pool(Executor):
 		return
 
 	def size(self) -> int:
-		return self.max_workers
+		return self.max
 
 	def count(self) -> int:
 		with self.lock:
@@ -86,6 +92,8 @@ class Pool(Executor):
 
 
 class ThreadPool(Pool):
+	logger: Logger = getLogger("ThreadPool")
+
 	def __init__(
 		self,
 		max: Optional[int] = None,
@@ -101,6 +109,8 @@ class ThreadPool(Pool):
 
 
 class ProcessPool(Pool):
+	logger: Logger = getLogger("ProcessPool")
+
 	def __init__(
 		self,
 		max: Optional[int] = None,

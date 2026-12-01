@@ -1,12 +1,20 @@
+from signal import (
+	SIGINT,
+	signal,
+)
+
 from BeatKeeper import (
+	Inspector,
 	Month,
 	Properties,
 	ProcessPool,
+	ThreadPool,
 	Task,
 	TaskComplete,
 	Weekday,
 	Worker,
 )
+from BeatKeeper.Extensions import Ping
 
 
 class PrintResult(TaskComplete):
@@ -130,7 +138,15 @@ class YearlyTask(
 
 
 def main() -> None:
-	worker: Worker = Worker(ProcessPool(max=2))
+	worker: Worker = Worker(
+		ProcessPool(),
+		# ThreadPool(),
+		inspector=Inspector(
+			exts=(
+				Ping(),
+			)
+		),
+	)
 	worker.register(SampleTask)
 	worker.register(EveryFiveMinutesTask)
 	worker.register(HourlyTask)
@@ -138,10 +154,14 @@ def main() -> None:
 	worker.register(WeekdayTask)
 	worker.register(MonthlyTask)
 	worker.register(YearlyTask)
+	previous = signal(SIGINT, worker.stop)
 	try:
 		worker.run()
 	except KeyboardInterrupt:
-		print("종료했습니다.", flush=True)
+		print("종료합니다.", flush=True)
+	finally:
+		signal(SIGINT, previous)
+	print("종료했습니다.", flush=True)
 	return
 
 
