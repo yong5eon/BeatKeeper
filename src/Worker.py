@@ -46,15 +46,6 @@ class WorkerCleanup(ABC):
 		raise NotImplementedError
 
 
-def execute_occurrence(task_type: type[Task]) -> float:
-	"""
-	실행 결과와 생명주기가 끝난 시각을 함께 반환한다.
-	"""
-	Task.execute(task_type)
-	completed_at: float = time()
-	return completed_at
-
-
 class Worker:
 	"""
 	등록된 작업을 로컬 분 경계에 실행하고 제출된 작업을 정리한다.
@@ -91,6 +82,15 @@ class Worker:
 		self.active: dict[int, type[Task]] = {}
 		self.completed: dict[type[Task], float] = {}
 		return
+
+	@staticmethod
+	def execute(task_type: type[Task]) -> float:
+		"""
+		Task 실행과 생명주기가 끝난 시각을 반환한다.
+		"""
+		Task.execute(task_type)
+		completed_at: float = time()
+		return completed_at
 
 	def register(
 		self,
@@ -168,7 +168,7 @@ class Worker:
 									break
 								self.receive()
 								task_id: int = self.executor.submit(
-									execute_occurrence,
+									Worker.execute,
 									task_type,
 								)
 								self.active[task_id] = task_type

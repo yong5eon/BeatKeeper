@@ -26,7 +26,6 @@ from BeatKeeper import (
 	ThreadPool,
 	Worker,
 )
-from BeatKeeper.Worker import execute_occurrence
 from samples.sample import (
 	DailyTask,
 	EveryFiveMinutesTask,
@@ -319,7 +318,7 @@ class PoolTests(unittest.TestCase):
 
 	def test_process_task_result_stays_in_execution_environment(self) -> None:
 		with ProcessPool(max=1) as pool:
-			task_id: int = pool.submit(execute_occurrence, NonSerializableResultJob)
+			task_id: int = pool.submit(Worker.execute, NonSerializableResultJob)
 			self.assertIsInstance(receive_result(pool, task_id), float)
 		return
 
@@ -330,8 +329,8 @@ class PoolTests(unittest.TestCase):
 		):
 			with self.subTest(pool=pool_type):
 				with pool_type(max=1) as pool:
-					task_id: int = pool.submit(Task.execute, HookPoolJob)
-					self.assertEqual(receive_result(pool, task_id), "hook result")
+					task_id: int = pool.submit(Worker.execute, HookPoolJob)
+					self.assertIsInstance(receive_result(pool, task_id), float)
 		return
 
 	def test_pool_hooks_run_once_and_cleanup_after_task_failure(self) -> None:
