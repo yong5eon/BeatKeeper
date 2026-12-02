@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${status_title}</title>
+<style>
+:root { color-scheme: light; font: 14px/1.5 system-ui, sans-serif; color: #253448; background: #f5f7fa; }
+* { box-sizing: border-box; }
+body { margin: 0; }
+header { background: #fff; border-bottom: 1px solid #e3e8ef; }
+.heading, main { max-width: 1440px; margin: auto; padding: 24px 32px; }
+.heading { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+h1 { margin: 0; font-size: 22px; letter-spacing: -.04em; overflow-wrap: anywhere; }
+h2 { margin: 0; font-size: 15px; }
+p { margin: 0; }
+#description { margin-top: 5px; color: #758398; font-size: 12px; }
+#description:empty { display: none; }
+.badge { flex-shrink: 0; padding: 5px 10px; border: 1px solid #cce5d5; border-radius: 6px; background: #f0faf4; color: #27814d; font-size: 11px; font-weight: 700; letter-spacing: .04em; }
+.toolbar { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 20px; }
+#notice { color: #68798e; font-size: 12px; }
+#notice[data-state="error"] { color: #b23f4c; }
+.controls { display: flex; align-items: center; gap: 8px; color: #68798e; font-size: 12px; }
+select { padding: 8px 10px; border: 1px solid #d6dee9; border-radius: 6px; background: #fff; color: #33465b; font: inherit; }
+select:focus-visible { outline: 3px solid #a6c8f2; outline-offset: 2px; }
+.cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-bottom: 24px; }
+.card, .panel { min-width: 0; border: 1px solid #e1e7ef; border-radius: 8px; background: #fff; }
+.card { min-height: 120px; padding: 20px; }
+.label { color: #6a7b90; font-size: 12px; }
+.value { margin-top: 8px; color: #26394e; font-size: 26px; font-weight: 700; line-height: 1.25; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.value.positive { color: #218451; }
+.value.negative { color: #b24350; }
+.hint { margin-top: 8px; color: #8a97a8; font-size: 11px; }
+.panel-heading { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 8px; padding: 18px 20px; border-bottom: 1px solid #e9edf3; }
+.muted { color: #8a97a8; font-size: 12px; }
+.scroll { overflow-x: auto; }
+table { width: 100%; min-width: 980px; border-collapse: collapse; font-size: 12px; }
+th, td { padding: 13px 18px; border-bottom: 1px solid #edf1f5; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+th { background: #f8fafc; color: #6a7b90; font-weight: 600; }
+th:first-child, td:first-child { max-width: 360px; text-align: left; white-space: normal; overflow-wrap: anywhere; }
+td:first-child { font-family: ui-monospace, monospace; }
+tbody tr:last-child td { border-bottom: 0; }
+#empty { padding: 20px; color: #8a97a8; font-size: 12px; }
+.notes { margin-top: 20px; color: #78889a; font-size: 12px; line-height: 1.7; }
+.stale .cards, .stale .panel { opacity: .55; }
+[hidden] { display: none !important; }
+@media (max-width: 800px) {
+  .heading, main { padding: 20px 16px; }
+  .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .card { min-height: 110px; padding: 16px; }
+  .value { font-size: 22px; }
+}
+@media (max-width: 420px) {
+  .heading { align-items: flex-start; }
+  .toolbar { align-items: flex-start; flex-direction: column; }
+  .cards { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+<header>
+<div class="heading">
+<div><h1>${status_title}</h1><p id="description">${status_description}</p></div>
+<span class="badge">STATUS</span>
+</div>
+</header>
+<main>
+<div class="toolbar">
+<p id="notice" role="status" aria-live="polite">Worker에 연결 중입니다.</p>
+<div class="controls">
+<label for="window">최근 완료 구간</label>
+<select id="window"><option value="1">직전 1초</option><option value="60">직전 60초</option></select>
+</div>
+</div>
+<div class="cards">
+<section class="card"><div class="label">구간 완료</div><div id="window-count" class="value positive">--</div><p class="hint">선택한 구간의 실제 완료 수</p></section>
+<section class="card"><div class="label">활성 실행</div><div id="active" class="value">--</div><p class="hint">제출 후 결과를 기다리는 Task</p></section>
+<section class="card"><div class="label">Worker 상태</div><div id="running" class="value">--</div><p class="hint">생명주기 상태 · heartbeat 아님</p></section>
+<section class="card"><div class="label">누적 성공</div><div id="success" class="value">--</div><p class="hint">Metrics 시작 이후</p></section>
+<section class="card"><div class="label">누적 실패</div><div id="failure" class="value negative">--</div><p class="hint">결과가 확인된 실패</p></section>
+<section class="card"><div class="label">가동 시간</div><div id="uptime" class="value">--</div><p class="hint">Metrics 초기화 이후</p></section>
+<section class="card"><div class="label">구간 성공 / 실패</div><div id="window-outcomes" class="value">--</div><p class="hint">선택한 구간에 완료된 실행</p></section>
+<section class="card"><div class="label">구간 평균 시간</div><div id="window-average" class="value">--</div><p class="hint">Pool 대기와 Task hook 포함</p></section>
+<section class="card"><div class="label">구간 최대 시간</div><div id="window-maximum" class="value">--</div><p class="hint">선택한 구간에서 가장 긴 실행</p></section>
+<section class="card"><div class="label">구간 실패 비율</div><div id="window-failure-rate" class="value">--</div><p class="hint">구간 실패 / 구간 완료</p></section>
+<section class="card"><div class="label">최장 활성 시간</div><div id="oldest-active" class="value">--</div><p class="hint">아직 결과를 받지 못한 제출</p></section>
+</div>
+<section class="panel" aria-labelledby="tasks-title">
+<div class="panel-heading"><h2 id="tasks-title">Task 실행 현황</h2><span class="muted">누적 정보와 선택한 구간</span></div>
+<div class="scroll">
+<table>
+<thead><tr><th scope="col">Task</th><th scope="col">활성</th><th scope="col">누적 성공</th><th scope="col">누적 실패</th><th scope="col">누적 시간</th><th scope="col">최장 활성</th><th scope="col">구간 성공</th><th scope="col">구간 실패</th><th scope="col">구간 평균</th><th scope="col">구간 최대</th></tr></thead>
+<tbody id="tasks"></tbody>
+</table>
+</div>
+<p id="empty" hidden>등록된 Task가 없습니다.</p>
+</section>
+<p class="notes">매초 같은 Metrics snapshot을 조회합니다. 최근 구간은 현재 초를 제외한 완전히 지난 1초·60초입니다.
+시간은 제출 전부터 부모의 결과 수신까지이며 큐 대기와 Task hook 및 수신 지연을 포함합니다.
+결과가 불명확한 종료는 성공·실패에 포함하지 않습니다. Worker 상태는 생명주기이며 heartbeat 검사가 아닙니다.</p>
+</main>
+<script>
+'use strict';
+let latest = null;
+const number = new Intl.NumberFormat(undefined, {maximumFractionDigits: 3});
+function element(id) {
+  return document.getElementById(id);
+}
+function seconds(value) {
+  return number.format(value) + ' s';
+}
+function render(snapshot) {
+  const windowSeconds = element('window').value;
+  const rows = [];
+  let active = 0;
+  let success = 0;
+  let failure = 0;
+  let windowSuccess = 0;
+  let windowFailure = 0;
+  let windowDuration = 0;
+  let windowMaximum = 0;
+  let oldestActive = 0;
+  for (const [name, task] of Object.entries(snapshot.tasks)) {
+    const period = task.windows[windowSeconds];
+    const count = period.success + period.failure;
+    active += task.active;
+    success += task.success;
+    failure += task.failure;
+    windowSuccess += period.success;
+    windowFailure += period.failure;
+    windowDuration += period.duration;
+    windowMaximum = Math.max(windowMaximum, period.max_duration);
+    oldestActive = Math.max(oldestActive, task.oldest_active);
+    const values = [name, task.active, task.success, task.failure, seconds(task.duration),
+      seconds(task.oldest_active), period.success, period.failure,
+      count ? seconds(period.duration / count) : '--', count ? seconds(period.max_duration) : '--'];
+    const row = document.createElement('tr');
+    for (const value of values) {
+      const cell = document.createElement('td');
+      cell.textContent = typeof value === 'number' ? number.format(value) : value;
+      row.append(cell);
+    }
+    rows.push(row);
+  }
+  element('tasks').replaceChildren(...rows);
+  element('empty').hidden = rows.length !== 0;
+  const completed = windowSuccess + windowFailure;
+  element('window-count').textContent = number.format(completed);
+  element('active').textContent = number.format(active);
+  element('success').textContent = number.format(success);
+  element('failure').textContent = number.format(failure);
+  element('window-outcomes').textContent = number.format(windowSuccess) + ' / ' + number.format(windowFailure);
+  element('window-average').textContent = completed ? seconds(windowDuration / completed) : '--';
+  element('window-maximum').textContent = completed ? seconds(windowMaximum) : '--';
+  element('window-failure-rate').textContent = completed ? number.format(windowFailure / completed * 100) + '%' : '--';
+  element('oldest-active').textContent = active ? seconds(oldestActive) : '--';
+  element('running').textContent = snapshot.running ? '실행 중' : '실행 중 아님';
+  element('uptime').textContent = seconds(snapshot.uptime);
+}
+function changeWindow() {
+  if (latest !== null) render(latest);
+}
+async function refresh() {
+  const controller = new AbortController();
+  const timeout = setTimeout(abortRequest, 5000, controller);
+  try {
+    const response = await fetch(window.location.pathname, {
+      headers: {Accept: 'application/json'}, credentials: 'omit', redirect: 'error',
+      cache: 'no-store', signal: controller.signal
+    });
+    if (!response.ok) throw new Error('HTTP ' + response.status);
+    const snapshot = await response.json();
+    render(snapshot);
+    latest = snapshot;
+    document.body.classList.remove('stale');
+    element('notice').dataset.state = 'ready';
+    element('notice').textContent = '갱신: ' + new Date().toLocaleTimeString();
+  } catch (error) {
+    latest = null;
+    document.body.classList.add('stale');
+    element('running').textContent = '확인 불가';
+    element('notice').dataset.state = 'error';
+    element('notice').textContent = '조회 실패. 표는 마지막 조회값이며 현재 상태가 아닙니다: ' + error.message;
+  } finally {
+    clearTimeout(timeout);
+    setTimeout(refresh, 1000);
+  }
+}
+function abortRequest(controller) {
+  controller.abort();
+}
+element('window').addEventListener('change', changeWindow);
+refresh();
+</script>
+</body>
+</html>

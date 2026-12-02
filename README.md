@@ -185,6 +185,45 @@ if __name__ == "__main__":
 
 Inspector를 생략하면 기존 Worker 및 무인자 `Executor.shutdown()` 계약을 그대로 사용합니다. Inspector를 연결하는 사용자 정의 Executor는 `shutdown(observer=...)`를 지원해야 합니다. observer는 종료 중 수신한 `(작업 ID, 성공 여부, 결과 또는 예외)`를 받으며, observer가 실패해도 나머지 결과와 cleanup을 처리해야 합니다.
 
+### Metrics와 Status
+
+`BeatKeeper.Extensions`의 `Metrics`와 `Status`를 Ping과 함께 등록합니다.
+
+```python
+from BeatKeeper.Extensions import Metrics, Ping, Status
+
+inspector = Inspector(
+  exts=(
+    Ping(),
+    Metrics(),
+    Status(title="BeatKeeper", description="cron 실행 현황"),
+  ),
+)
+```
+
+`Status`는 등록된 Metrics가 정확히 하나여야 하며 없거나 여러 개면 HTTP 서버 시작 전에 구성 오류가 발생합니다. 등록 순서는 무관합니다. 경로는 `Metrics("/metrics")`, `Status("/status")`로 변경할 수 있습니다.
+
+- `curl http://127.0.0.1:9999/metrics`: Prometheus 0.0.4 텍스트.
+- 브라우저의 `http://127.0.0.1:9999/status`: 매초 같은 URL의 JSON을 조회하는 상태 화면.
+- `curl -H "Accept: application/json" http://127.0.0.1:9999/status`: Metrics snapshot JSON. 정확한 `Accept: application/json` 이외에는 HTML을 반환합니다.
+
+지표는 `beatkeeper_` 접두사를 사용하며 `task` label은 `모듈명.qualified_name`입니다.
+
+| 지표 | 의미 |
+| --- | --- |
+| `worker_running`, `worker_uptime_seconds` | Inspector가 판정한 Worker 생명주기와 Metrics 초기화 이후 경과 초 |
+| `tasks_active`, `task_oldest_active_seconds` | 부모가 결과를 처리하지 않은 제출 수와 가장 오래된 제출의 경과 초 |
+| `tasks_total{outcome="success" 또는 "failure"}` | 결과가 확인된 실행의 누적 성공·실패 수 |
+| `task_duration_seconds_count`, `task_duration_seconds_sum` | 확인된 실행 수와 관측 시간 합계(summary, quantile 없음) |
+| `tasks_window{window_seconds="1" 또는 "60",outcome}` | 완전히 지난 최근 구간의 실제 완료 수 |
+| `task_window_duration_seconds_sum`, `task_window_duration_seconds_max` | 같은 구간에 완료된 실행의 관측 시간 합계와 최대값 |
+
+시간은 **부모의 제출 전 begin부터 결과 처리 end까지**이며 Pool 큐 대기, Task setup/run/complete/error hook 및 결과 수신 지연을 포함합니다. Task 본문만의 실행 시간이 아닙니다. `end(..., None)`인 제출 실패·미제출·결과 유실은 활성 상태만 정리하며 완료 건수와 시간 집계에서 제외합니다. 직접 `Task.execute()` 또는 `pool.submit()`으로 실행한 작업은 Worker 관측 hook을 거치지 않으므로 수집하지 않습니다.
+
+snapshot에는 `instance`, monotonic `sampled_at`, `uptime`, `running`, `window_end`, `tasks`가 있습니다. Task에는 `active`, `success`, `failure`, 누적 `duration`, `oldest_active`, `windows`가 있고 각 `"1"`·`"60"` 구간에는 `success`, `failure`, `duration`, `max_duration`이 있습니다. 최근 구간은 `[floor(sampled_at)-구간초, floor(sampled_at))`에 완료된 실행만 포함하므로 현재 초의 완료는 누적값에만 반영됩니다. 시작 직후 구간에는 시작 이후 자료만 있으며, minute 집계는 초당 수의 추정 배수가 아닙니다.
+
+Metrics는 부모에서 잠금으로 수집하고 Status는 Prometheus 서버나 텍스트를 재해석하지 않고 같은 snapshot을 사용합니다. ThreadPool·ProcessPool 모두 같은 의미이며 성공·실패는 기존 Task 생명주기 결과를 따릅니다. 매번 Inspector를 시작하면 instance와 누적값은 초기화되며 영구 이력은 없습니다. HTML 조회 실패 시 마지막 표는 오래된 자료로 표시합니다.
+
 ## 실행
 
 프로젝트 루트의 PowerShell에서 editable 설치 후 실행합니다.
@@ -200,3 +239,4 @@ python -m unittest discover -s tests -v
 샘플은 매분, 5분마다, 매시간 정각, 매일 오전 9시 30분, 평일 오후 6시, 매월 1일 자정, 매년 1월 1일 자정에 실행하는 Task를 함께 등록합니다. 생략한 `Properties` 필드는 모든 값(`*`)을 뜻하며 각 Task의 설명에서 패턴을 확인할 수 있습니다. 시스템 로컬 시각의 다음 분부터 해당하는 작업을 출력하고 Ctrl+C로 종료합니다. 외부 서비스는 변경하지 않습니다.
 
 샘플 실행 중에는 `http://127.0.0.1:9999/ping`에서 Worker 실행 상태를 확인할 수 있습니다. Ctrl+C는 샘플의 `worker.stop()`으로 처리합니다.
+같은 샘플은 `/metrics`와 `/status`도 제공합니다.
