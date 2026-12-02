@@ -158,7 +158,10 @@ function render(snapshot) {
   element('uptime').textContent = seconds(snapshot.uptime);
 }
 function changeWindow() {
-  if (latest !== null) render(latest);
+  if (latest !== null) {
+    render(latest);
+    if (document.body.classList.contains('stale')) element('running').textContent = '확인 불가';
+  }
 }
 async function refresh() {
   const controller = new AbortController();
@@ -176,7 +179,6 @@ async function refresh() {
     element('notice').dataset.state = 'ready';
     element('notice').textContent = '갱신: ' + new Date().toLocaleTimeString();
   } catch (error) {
-    latest = null;
     document.body.classList.add('stale');
     element('running').textContent = '확인 불가';
     element('notice').dataset.state = 'error';
