@@ -1,6 +1,6 @@
 # BeatKeeper
 
-BeatKeeper은 시스템 로컬 시각에 맞춰 Python 작업을 실행하는 cron 워커입니다. Task 일정, Thread/Process 실행 풀, 선택적 HTTP 진단 기능을 제공합니다.
+BeatKeeper는 시스템 로컬 시각에 맞춰 Python 작업을 실행하는 cron 워커입니다. Task 일정, Thread/Process 실행 풀, 선택적 HTTP 진단 기능을 제공합니다.
 
 ## 주요 기능
 

@@ -39,7 +39,7 @@ class ReportError(TaskError):
     print(f"Task failed: {error}", flush=True)
 
 
-class DailyReport(
+class FiveMinuteReport(
   Task,
   properties=Properties(minute="*/5"),
   setups=PrepareReport(),
@@ -67,7 +67,7 @@ def main() -> None:
     setups=PrepareWorker(),
     cleanups=CleanupWorker(),
   )
-  worker.register(DailyReport)
+  worker.register(FiveMinuteReport)
   previous = signal(SIGINT, worker.stop)
   try:
     worker.run()

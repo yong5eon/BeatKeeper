@@ -6,7 +6,7 @@ English: [Execution pools](pools.en.md)
 
 ## 시작 조건과 실행 예제
 
-Python 3.10 이상에서 BeatKeeper을 설치합니다. 아래 내용을 저장소 루트의 `pool_example.py`로 저장하고 `python pool_example.py`를 실행하세요.
+Python 3.10 이상에서 BeatKeeper를 설치합니다. 아래 내용을 저장소 루트의 `pool_example.py`로 저장하고 `python pool_example.py`를 실행하세요.
 
 ```python
 from BeatKeeper import ThreadPool
