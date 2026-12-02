@@ -14,7 +14,11 @@ from BeatKeeper import (
 	Weekday,
 	Worker,
 )
-from BeatKeeper.Extensions import Ping
+from BeatKeeper.Extensions import (
+	Metrics,
+	Ping,
+	Status,
+)
 
 
 class PrintResult(TaskComplete):
@@ -144,6 +148,8 @@ def main() -> None:
 		inspector=Inspector(
 			exts=(
 				Ping(),
+				Metrics(),
+				Status(),
 			)
 		),
 	)

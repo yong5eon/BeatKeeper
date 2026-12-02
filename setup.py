@@ -78,7 +78,9 @@ setup(
 	packages=PACKAGES,
 	package_dir=PACKAGE_DIR,
 	include_package_data=False,
-	package_data={},
+	package_data={
+		"BeatKeeper.Extensions": ["Status.html"],
+	},
 	classifiers=[
 		"Programming Language :: Python :: 3.10",
 		"Programming Language :: Python :: 3.12",

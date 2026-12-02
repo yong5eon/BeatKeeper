@@ -28,7 +28,11 @@ from BeatKeeper import (
 	Worker,
 )
 from BeatKeeper.Executor import Executor
-from BeatKeeper.Extensions import Ping
+from BeatKeeper.Extensions import (
+	Metrics,
+	Ping,
+	Status,
+)
 from samples.sample import (
 	DailyTask,
 	EveryFiveMinutesTask,
@@ -329,8 +333,10 @@ class PoolTests(unittest.TestCase):
 			main()
 			inspector: Inspector = worker_type.call_args.kwargs["inspector"]
 			self.assertIsInstance(inspector, Inspector)
-			self.assertEqual(len(inspector.exts), 1)
+			self.assertEqual(len(inspector.exts), 3)
 			self.assertIsInstance(inspector.exts[0], Ping)
+			self.assertIsInstance(inspector.exts[1], Metrics)
+			self.assertIsInstance(inspector.exts[2], Status)
 			worker = worker_type.return_value
 			self.assertEqual(
 				[call.args[0] for call in worker.register.call_args_list],
