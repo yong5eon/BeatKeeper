@@ -696,7 +696,10 @@ class WorkerTests(unittest.TestCase):
 				text: str = output.getvalue()
 				self.assertTrue(text.startswith(LOGO + "\n\nStarting Worker\n"))
 				self.assertIn(f"Pool: {pool_type.__name__} (concurrency=3)", text)
-				self.assertIn("setups: PreparePool", text)
+				if pool_type is ProcessPool:
+					self.assertIn("setups: IgnoreInterrupt, PreparePool", text)
+				else:
+					self.assertIn("setups: PreparePool", text)
 				self.assertIn("cleanups: CleanPool", text)
 				self.assertIn("Tasks: 2 tasks", text)
 				self.assertIn("- HookJob", text)

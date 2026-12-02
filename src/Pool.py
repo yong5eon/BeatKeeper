@@ -32,7 +32,7 @@ class PoolSetup(ABC):
 		raise NotImplementedError
 
 
-class IgnoreInterrrupt(PoolSetup):
+class IgnoreInterrupt(PoolSetup):
 	def __call__(self) -> None:
 		signal(SIGINT, SIG_IGN)
 		return
@@ -134,5 +134,5 @@ class ProcessPool(Pool):
 			cleanups,
 			process=True,
 		)
-		self.setups = (IgnoreInterrrupt(), *self.setups)
+		self.setups = (IgnoreInterrupt(), *self.setups)
 		return
