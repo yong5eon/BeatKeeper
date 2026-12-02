@@ -7,6 +7,11 @@ from logging import (
 	getLogger,
 )
 from os import cpu_count
+from signal import (
+	SIGINT,
+	SIG_IGN,
+	signal,
+)
 from typing import (
 	Callable,
 	Optional,
@@ -25,6 +30,12 @@ class PoolSetup(ABC):
 	@abstractmethod
 	def __call__(self) -> None:
 		raise NotImplementedError
+
+
+class IgnoreInterrupt(PoolSetup):
+	def __call__(self) -> None:
+		signal(SIGINT, SIG_IGN)
+		return
 
 
 class PoolCleanup(ABC):
@@ -123,4 +134,5 @@ class ProcessPool(Pool):
 			cleanups,
 			process=True,
 		)
+		self.setups = (IgnoreInterrupt(), *self.setups)
 		return

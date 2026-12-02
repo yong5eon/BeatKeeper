@@ -3,6 +3,12 @@ from datetime import datetime
 from importlib import import_module
 from os import getpid
 from pathlib import Path
+from signal import (
+	SIGINT,
+	SIG_IGN,
+	getsignal,
+	raise_signal,
+)
 from tempfile import TemporaryDirectory
 from threading import (
 	Event,
@@ -153,6 +159,12 @@ def pool_environment_id() -> str:
 
 def pool_identity() -> str:
 	return "ready"
+
+
+def ignores_interrupt() -> bool:
+	ignored: bool = getsignal(SIGINT) == SIG_IGN
+	raise_signal(SIGINT)
+	return ignored
 
 
 def fail_pool_task() -> str:
@@ -316,6 +328,24 @@ class PoolTests(unittest.TestCase):
 					self.assertEqual(receive_result(pool, task_id), expected)
 		return
 
+	def test_process_pool_child_ignores_sigint(self) -> None:
+		with ProcessPool(max=1) as pool:
+			previous = getsignal(SIGINT)
+			task_id: int = pool.submit(ignores_interrupt)
+			self.assertIs(
+				getsignal(SIGINT),
+				previous,
+			)
+			result: object = receive_result(
+				pool,
+				task_id,
+			)
+			self.assertIs(
+				result,
+				True,
+			)
+		return
+
 	def test_sample_schedules_and_registration(self) -> None:
 		for task, matches, misses in (
 			(SampleTask, datetime(2024, 1, 1, 9, 1), datetime(2024, 1, 1, 9, 2)),
@@ -329,8 +359,16 @@ class PoolTests(unittest.TestCase):
 			with self.subTest(task=task):
 				self.assertTrue(task.cron.matches(matches))
 				self.assertEqual(task.cron.matches(misses), task is SampleTask)
-		with patch("samples.sample.Worker") as worker_type, patch("samples.sample.ProcessPool"):
+		with (
+			patch("samples.sample.Worker") as worker_type,
+			patch("samples.sample.ProcessPool") as pool_type,
+		):
 			main()
+			pool_type.assert_called_once_with()
+			self.assertIs(
+				worker_type.call_args.args[0],
+				pool_type.return_value,
+			)
 			inspector: Inspector = worker_type.call_args.kwargs["inspector"]
 			self.assertIsInstance(inspector, Inspector)
 			self.assertEqual(len(inspector.exts), 3)
