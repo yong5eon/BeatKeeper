@@ -108,7 +108,7 @@ Properties(weekday=Weekday(0), month=Month(1, 3))
 
 범위는 양 끝을 포함하며 역순 범위는 허용하지 않습니다. 요일은 일요일이 `0` 또는 `7`, 월요일이 `1`이고, 월은 1월이 `1`입니다. 문자열 패턴도 그대로 사용할 수 있습니다.
 
-`ThreadPool` 대신 `ProcessPool`을 사용할 수 있습니다. ProcessPool의 Task 클래스와 hook은 import 및 pickle이 가능해야 하며 프로세스 시작 코드를 `if __name__ == "__main__":`로 보호해야 합니다. Worker 경로에서는 Task 반환값이 실행 환경의 Complete hook에 전달되고 Worker에는 완료 시각이나 오류만 전달되므로 반환값을 직렬화할 필요가 없습니다. 반면 `pool.submit(Task.execute, Publish)`로 직접 제출하면 반환값이 프로세스 간 전송되므로 pickle 가능해야 합니다. 이벤트 전송은 사용자 `run()`에서 직접 수행합니다.
+`ThreadPool` 대신 `ProcessPool`을 사용할 수 있습니다. ProcessPool의 자식은 사용자 setup 전에 SIGINT를 무시하며, 부모의 SIGINT 처리는 변경하지 않습니다. ProcessPool의 Task 클래스와 hook은 import 및 pickle이 가능해야 하며 프로세스 시작 코드를 `if __name__ == "__main__":`로 보호해야 합니다. Worker 경로에서는 Task 반환값이 실행 환경의 Complete hook에 전달되고 Worker에는 완료 시각이나 오류만 전달되므로 반환값을 직렬화할 필요가 없습니다. 반면 `pool.submit(Task.execute, Publish)`로 직접 제출하면 반환값이 프로세스 간 전송되므로 pickle 가능해야 합니다. 이벤트 전송은 사용자 `run()`에서 직접 수행합니다.
 
 ## HTTP Inspector
 
@@ -238,5 +238,5 @@ python -m unittest discover -s tests -v
 
 샘플은 매분, 5분마다, 매시간 정각, 매일 오전 9시 30분, 평일 오후 6시, 매월 1일 자정, 매년 1월 1일 자정에 실행하는 Task를 함께 등록합니다. 생략한 `Properties` 필드는 모든 값(`*`)을 뜻하며 각 Task의 설명에서 패턴을 확인할 수 있습니다. 시스템 로컬 시각의 다음 분부터 해당하는 작업을 출력하고 Ctrl+C로 종료합니다. 외부 서비스는 변경하지 않습니다.
 
-샘플 실행 중에는 `http://127.0.0.1:9999/ping`에서 Worker 실행 상태를 확인할 수 있습니다. Ctrl+C는 샘플의 `worker.stop()`으로 처리합니다.
+샘플 실행 중에는 `http://127.0.0.1:9999/ping`에서 Worker 실행 상태를 확인할 수 있습니다. Ctrl+C를 누르면 부모가 `worker.stop()`으로 종료를 요청하고, 이미 제출된 작업의 결과를 처리한 뒤 작업과 자원을 정리합니다.
 같은 샘플은 `/metrics`와 `/status`도 제공합니다.
